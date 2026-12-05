@@ -1,6 +1,7 @@
 
 {
 const K='budget-familiare-v1';
+const APPV='1.6';
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),TY=now.getFullYear(),TM=now.getMonth(),TD=now.getDate();
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -195,13 +196,14 @@ function vSet(){
   </section>
   <section class="card"><h2>Sicurezza e backup</h2>
     <button type="button" class="tog" id="pintog" role="switch" aria-checked="${pin}"><span><b>Richiedi PIN all'apertura</b><small>${pin?'Chiesto a ogni apertura e dopo 30 secondi fuori dall\'app':'Chiunque apra l\'app sul telefono sbloccato vede i tuoi dati'}</small></span><i></i></button>
+    <button type="button" class="tog" id="biotog" role="switch" aria-checked="${pin&&!!bioRec()}" ${pin&&bioAvail?'':'disabled'} style="margin-top:10px"><span><b>Sblocca con Face ID</b><small>${!pin?'Attiva prima il PIN: resta come riserva se Face ID non ti riconosce':!bioAvail?bioWhy:bioRec()?'All\'apertura tocchi "Sblocca con Face ID"; il PIN resta come riserva':'Più veloce del PIN, che resta come riserva'}</small></span><i></i></button>
     ${pin?'<p style="margin:8px 0 0"><button type="button" class="btn" id="pinchg">Cambia PIN</button></p>':''}
     <h3>Backup</h3>
     <p class="sub">I dati restano solo su questo dispositivo. Fai un backup ogni tanto e salvalo su File o iCloud: con una password il file è cifrato.</p>
     <div class="f" style="margin-top:12px"><label for="pw">Password del backup (consigliata)</label><input id="pw" type="password" autocomplete="new-password" placeholder="Almeno 8 caratteri"></div>
     <div class="acts" style="justify-content:flex-start"><button type="button" class="btn p" id="exp">Esporta backup</button><button type="button" class="btn" id="imp">Importa backup</button><input id="impf" type="file" accept=".json,application/json" hidden></div>
     <h3>Cancella</h3><div class="acts" style="justify-content:flex-start;margin:0"><button type="button" class="btn r" id="wipe">Cancella tutti i movimenti</button><button type="button" class="btn r" id="reset">Azzera tutta l'app</button></div>
-  </section></div>`;
+  </section></div><p class="ver">Gruzzolo · versione ${APPV}</p>`;
 }
 
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -404,7 +406,8 @@ $('#view').addEventListener('click',e=>{
   if(b.dataset.del){const i=S.cats.findIndex(c=>c.id===b.dataset.del),old=S.cats[i];S.cats.splice(i,1);save();render();toast(`Categoria “${old.name}” eliminata`,()=>{S.cats.splice(i,0,old);save();render()})}
   if(b.id==='addc'){const n=$('#nc').value.trim();if(!n){$('#nc').focus();return}S.cats.push({id:'c'+Date.now(),name:n,t:$('#nt').value,budget:0});save();render();toast('Categoria aggiunta',null)}
   if(b.id==='reset'){const old=S;S=blank();S.theme=old.theme;S.mode=old.mode;save();render();toast('App azzerata',()=>{S=old;save();render()})}
-  if(b.id==='pintog'){if(pinRec())showLock('verify',()=>{try{localStorage.removeItem(PK)}catch(e){}hideLock();toast('PIN disattivato',null)},hideLock);else showLock('create',null,hideLock)}
+  if(b.id==='biotog'){if(bioRec()){try{localStorage.removeItem(FK)}catch(e){}render();toast('Face ID disattivato',null)}else bioEnable()}
+  if(b.id==='pintog'){if(pinRec())showLock('verify',()=>{try{localStorage.removeItem(PK);localStorage.removeItem(FK)}catch(e){}hideLock();toast('PIN disattivato',null)},hideLock);else showLock('create',null,hideLock)}
   if(b.id==='pinchg')showLock('verify',()=>showLock('create',null,hideLock),hideLock);
   if(b.id==='exp')exportBackup();
   if(b.id==='imp')$('#impf').click();
@@ -422,6 +425,24 @@ $('#view').addEventListener('change',e=>{
   if(el.id==='saldo'){S.saldo=parseFloat(el.value)||0;save();render()}
   if(el.id==='goal'){S.goal=Math.max(0,parseFloat(el.value)||0);save();render()}
 });
+/* ---------- Face ID (passkey sul dispositivo) ---------- */
+const FK='budget-familiare-faceid';let bioAvail=false,bioWhy='Verifico se Face ID è disponibile…';
+function bioRec(){try{return JSON.parse(localStorage.getItem(FK))}catch(e){return null}}
+{const done=(v,why)=>{bioAvail=v;bioWhy=why||'';if(view==='impostazioni'&&!locked)render()};
+  if(window.top!==window)bioWhy='Non disponibile nell\'anteprima: funziona nell\'app installata dal tuo indirizzo GitHub';
+  else if(!window.PublicKeyCredential||!navigator.credentials)bioWhy='Questo browser non supporta Face ID per le web app: aggiorna iOS';
+  else PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(v=>done(!!v,v?'':'iPhone non lo permette: controlla che Face ID sia attivo in Impostazioni → Face ID e codice')).catch(()=>done(false,'iPhone non ha risposto alla verifica di Face ID'))}
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function bioEnable(){
+  try{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Gruzzolo',id:location.hostname},user:{id:rnd(16),name:'Gruzzolo',displayName:'Gruzzolo'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});
+    localStorage.setItem(FK,JSON.stringify({id:b64(c.rawId)}));render();toast('Face ID attivato',null)}
+  catch(e){toast(e&&e.name==='NotAllowedError'?'Face ID annullato':'Face ID non disponibile qui',null)}}
+async function bioUnlock(){const r=bioRec();if(!r)return;
+  try{await navigator.credentials.get({publicKey:{challenge:rnd(32),rpId:location.hostname,allowCredentials:[{type:'public-key',id:ub64(r.id),transports:['internal']}],userVerification:'required',timeout:60000}});
+    fails=0;hideLock()}
+  catch(e){msg('Face ID non riuscito: usa il PIN')}}
+
 /* ---------- PIN ---------- */
 function pinRec(){try{return JSON.parse(localStorage.getItem(PK))}catch(e){return null}}
 async function pinHash(pin,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},k,256))}
@@ -440,6 +461,7 @@ function showLock(mode,cb,bk){
     <div class="lk-logo" aria-hidden="true">${logo()}</div>
     <h1>Gruzzolo</h1>
     <p class="lk-msg" id="lmsg" aria-live="polite">${TITLES[mode]}</p>
+    ${mode==='unlock'&&bioRec()?'<button type="button" class="lk-bio" id="lbio"><svg class="ic" aria-hidden="true"><use href="#i-face"/></svg>Sblocca con Face ID</button>':''}
     <div class="lk-dots" id="ldots">${'<i></i>'.repeat(4)}</div>
     <div class="lk-pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-k="${n}">${n}</button>`).join('')}<span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Cancella cifra">⌫</button></div>
     <div class="lk-links">${mode==='unlock'?'<button type="button" id="lforgot">PIN dimenticato?</button>':''}${canCancel?'<button type="button" id="lcancel">Annulla</button>':''}</div>
@@ -467,12 +489,13 @@ async function digit(k){
 LK.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.k){digit(b.dataset.k);return}
+  if(b.id==='lbio'){bioUnlock();return}
   if(b.id==='lyes')showLock('create',null,()=>showLock('ask'));
   if(b.id==='lno'){S.pinAsked=true;save();hideLock()}
   if(b.id==='lcancel'&&back)back();
   if(b.id==='lforgot'){LK.querySelector('.lk-in').innerHTML=`<div class="lk-logo" aria-hidden="true">${logo()}</div><h1>PIN dimenticato</h1><p class="lk-msg">Il PIN non si può recuperare. Puoi azzerare l'app: tutti i dati su questo telefono verranno cancellati. Potrai poi ripristinarli da un backup.</p><div class="lk-links"><button type="button" id="lback">Annulla</button><button type="button" id="lwipe" class="danger">Cancella tutto</button></div>`}
   if(b.id==='lback')showLock('unlock');
-  if(b.id==='lwipe'){try{localStorage.removeItem(PK);localStorage.removeItem(K)}catch(e){}const th=S.theme,md=S.mode;S=blank();S.theme=th;S.mode=md;S.pinAsked=true;save();hideLock();toast('App azzerata',null)}
+  if(b.id==='lwipe'){try{localStorage.removeItem(PK);localStorage.removeItem(FK);localStorage.removeItem(K)}catch(e){}const th=S.theme,md=S.mode;S=blank();S.theme=th;S.mode=md;S.pinAsked=true;save();hideLock();toast('App azzerata',null)}
 });
 document.addEventListener('keydown',e=>{if(!locked||!LK.querySelector('.lk-pad'))return;if(/^[0-9]$/.test(e.key))digit(e.key);if(e.key==='Backspace')digit('del')});
 document.addEventListener('visibilitychange',()=>{
