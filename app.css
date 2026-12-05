@@ -363,3 +363,114 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 .notitle .brand>span:last-child{opacity:0;max-width:0}
 .lk-bio{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;margin:2px 0 12px;border:0;border-radius:999px;background:var(--mink);color:var(--mint);font-weight:600;font-size:17px;transition:transform .12s ease}.lk-bio .ic{width:24px;height:24px}.lk-bio:active{transform:scale(.95)}
 .ver{text-align:center;font-size:12px;color:var(--mute);margin:18px 0 0}.tog:disabled{opacity:.6;cursor:default}
+
+/* ---------- v2.0: intestazione, barra, profili ---------- */
+.hctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hctl .seg button{padding:6px 14px;min-height:34px}
+.hctl .seg[hidden]{display:none}
+.brand{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.brand>span:last-child{max-width:12em;text-overflow:ellipsis}
+.av{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;flex:none;overflow:hidden;background:linear-gradient(150deg,var(--soft),var(--bar)) center/cover;color:light-dark(#fff,#0b0c0b);font:700 13px/1 "Space Grotesk",sans-serif}
+.av[style*="background-image"]{background-size:cover;background-position:center}
+.av.big{width:46px;height:46px;font-size:19px}
+.tprof{flex:1 1 0;display:grid;place-items:center;min-height:44px;border:0;background:none;border-radius:20px;padding:0}
+.tprof.on .av{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--bar)}
+.plist{display:grid;gap:10px}
+.pcard{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 12px;background:var(--panel)}
+.pcard.on{border-color:color-mix(in srgb,var(--bar) 55%,var(--line));background:color-mix(in srgb,var(--soft) 12%,var(--panel))}
+.pmain{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;text-align:left;padding:4px 0;min-height:52px}
+.pmain b{display:block;font-size:17px}.pmain small{display:block;color:var(--mute);font-size:13px}
+.pnew{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:1.5px dashed var(--line);border-radius:18px;background:none;font-weight:600;color:var(--mute)}
+.pnew .ic,.plinks .ic,.pcard .ib .ic{width:20px;height:20px}
+.plinks{display:grid;margin-top:18px;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.plinks button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border:0;background:none;text-align:left;font-weight:500}
+.plinks button+button{border-top:1px solid var(--line)}
+.plinks button::after{content:"›";margin-left:auto;color:var(--mute);font-size:22px}
+.gphr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gph{width:96px;height:60px;border-radius:12px;background:center/cover}
+.ib.sm{width:32px;height:32px;min-height:0}
+
+/* ---------- obiettivi ---------- */
+.gsum{margin-bottom:14px;padding:16px 18px}
+.gsum .row2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.gsum .row2 span{font-size:16px}.gsum .row2 b{font:700 24px "Space Grotesk",sans-serif}
+.gsum p{margin:4px 0 0;font-size:14px}
+.hl{color:var(--bar)}
+.gl{display:grid;gap:14px}
+.gl.two{grid-template-columns:1fr 1fr;gap:12px}
+@media(min-width:900px){.gl,.gl.two{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}}
+.gcard{position:relative;display:block;width:100%;padding:0;text-align:left;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.cov{position:relative;display:grid;place-items:center;height:150px;background:center/cover}
+.two .cov{height:112px}
+.cov.nf{background:linear-gradient(150deg,var(--soft),color-mix(in srgb,var(--soft) 35%,#000))}
+.cov::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.72))}
+.gico{width:54px;height:54px;color:#fff;opacity:.92;margin-bottom:34px}
+.two .gico{width:40px;height:40px;margin-bottom:40px}
+.ring{position:absolute;top:10px;right:10px;width:54px;height:54px;z-index:2}
+.two .ring{width:42px;height:42px}
+.ring svg{width:100%;height:100%}
+.ring .rt{fill:rgba(0,0,0,.45);stroke:rgba(255,255,255,.18);stroke-width:4}
+.ring .rv{fill:none;stroke:var(--bar);stroke-width:4;stroke-linecap:round;transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:700 13px "Space Grotesk",sans-serif;color:#fff}
+.two .ring b{font-size:11px}
+.gtx{position:absolute;left:14px;right:14px;bottom:10px;z-index:2;color:#fff}
+.gtx b{display:block;font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gtx small{font-size:13px}
+.two .gtx{left:11px;right:11px}.two .gtx b{font-size:15px}.two .gtx small{font-size:11.5px}
+.gfoot{display:block;padding:10px 14px 12px;font-size:13px;color:var(--ink);opacity:.9}
+.two .gfoot{font-size:12px;padding:8px 11px 10px}
+.gcard.done .gfoot{color:var(--bar);opacity:1;font-weight:600}
+.gadd{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;border:1.5px dashed var(--line);border-radius:20px;background:none;color:var(--mute);font-weight:600}
+.two .gadd{min-height:0}
+.gadd .ic{width:20px;height:20px}
+.gempty{text-align:center;padding:34px 22px}
+.gempty>.ic{width:46px;height:46px;color:var(--bar)}
+.gdet{display:flex;align-items:center;gap:16px}
+.ring.big{position:relative;top:auto;right:auto;width:86px;height:86px;flex:none}
+.ring.big b{font-size:18px;color:var(--ink)}
+.ring.big .rt{fill:none;stroke:var(--track)}
+.gdet b.num{display:block;font:700 26px "Space Grotesk",sans-serif}
+.gdet span,.gdet small{display:block;font-size:14px}
+.gdet small{color:var(--mute);margin-top:3px}
+.gmv{display:grid;gap:2px}
+.gmr{display:flex;align-items:center;gap:10px;min-height:40px;border-bottom:1px solid var(--line)}
+.gmr span{flex:1;font-size:14px}.gmr b{font-family:"Space Grotesk",sans-serif}
+.gicons button{width:46px;height:42px;justify-content:center;padding:0}
+.gicons .ic{width:22px;height:22px;margin:0}
+
+/* animazioni dentro la card: 50% riflesso + 3 monete, 100% riflesso + sacchetto che si riempie */
+.gfx{position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit}
+.gcard.a1::before,.gcard.a2::before{content:"";position:absolute;inset:0;z-index:5;border-radius:inherit;padding:2px;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%) 0 0/300% 100% no-repeat;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:gshine .8s ease-in-out}
+.gcard.a2::before{animation-duration:1.1s}
+@keyframes gshine{from{background-position:100% 0}to{background-position:0 0}}
+.gc{position:absolute;top:-24px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,#ffd25a 40%,#d99a10);box-shadow:inset 0 0 0 1.5px #b9800c;animation:gdrop .75s cubic-bezier(.5,0,.75,.6) both}
+.gfx>.gc:nth-child(1){left:26%;animation-delay:.02s}.gfx>.gc:nth-child(2){left:50%;animation-delay:.12s}.gfx>.gc:nth-child(3){left:70%;animation-delay:.22s}
+@keyframes gdrop{0%{transform:translateY(0) rotate(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(135px) rotate(200deg);opacity:0}}
+.gwin{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);animation:gfade 1.5s ease both}
+.gsack{width:64px;height:64px;margin-top:-14px;animation:gpop 1.5s cubic-bezier(.2,1.4,.4,1) both}
+.two .gsack{width:46px;height:46px}
+.gsack .logo{width:100%;height:100%}
+.gwin b{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font:700 15px "Space Grotesk",sans-serif;animation:gtxt 1.5s ease both}
+.two .gwin b{font-size:12px;bottom:10px}
+.gwin .gc{width:14px;height:14px;top:-20px;animation:gfill .6s cubic-bezier(.5,0,.75,.6) both}
+.gwin .gc:nth-of-type(1){left:44%;animation-delay:.15s}.gwin .gc:nth-of-type(2){left:52%;animation-delay:.25s}.gwin .gc:nth-of-type(3){left:47%;animation-delay:.35s}.gwin .gc:nth-of-type(4){left:55%;animation-delay:.45s}.gwin .gc:nth-of-type(5){left:42%;animation-delay:.55s}.gwin .gc:nth-of-type(6){left:50%;animation-delay:.65s}.gwin .gc:nth-of-type(7){left:46%;animation-delay:.75s}
+@keyframes gfill{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(70px) scale(.6);opacity:0}}
+@keyframes gpop{0%{transform:scale(.3);opacity:0}20%{transform:scale(1);opacity:1}55%{transform:scale(1)}65%{transform:scale(1.15)}75%{transform:scale(1)}100%{transform:scale(1);opacity:1}}
+@keyframes gfade{0%{opacity:0}12%{opacity:1}85%{opacity:1}100%{opacity:0}}
+@keyframes gtxt{0%,45%{opacity:0;transform:translateY(6px)}60%{opacity:1;transform:none}100%{opacity:1}}
+
+/* ---------- tema Personale scuro: riquadri di vetro con texture ---------- */
+.dk .hero,.dk .card,.dk .kpi,.dk .gcard{position:relative;border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(0,0,0,.45),0 10px 26px rgba(0,0,0,.4)}
+.dk .hero,.dk .kpi.m{background:var(--tex) center/cover no-repeat,radial-gradient(75% 70% at 50% 50%,color-mix(in srgb,var(--soft) 28%,transparent),color-mix(in srgb,var(--soft) 9%,transparent) 70%,color-mix(in srgb,var(--soft) 5%,transparent));color:var(--ink);overflow:hidden}
+.dk .hero::before,.dk .card::before,.dk .kpi::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 38%)}
+.dk .hero>*,.dk .card>*,.dk .kpi>*{position:relative}
+.dk .hero .big{color:#fff}
+.dk .figs{border-top-color:rgba(255,255,255,.14)}
+.dk .figs div b{color:var(--mink)}
+.dk .card,.dk .kpi{background:var(--tex) center/cover no-repeat,radial-gradient(80% 80% at 50% 50%,color-mix(in srgb,var(--soft) 9%,transparent),rgba(255,255,255,.02))}
+.dk .gcard{background:color-mix(in srgb,var(--soft) 8%,#0d0f0e)}
+.dk .tabs{border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 28px rgba(0,0,0,.5)}
+.dk .kpi.m span,.dk .kpi span{color:color-mix(in srgb,var(--ink) 80%,transparent)}
+.gcard,.gadd,.pmain,.pnew,.plinks button{font:inherit;color:inherit}.gadd,.pnew{color:var(--mute)}
+@media(max-width:899px){.hctl{flex:1 1 100%;justify-content:space-between;flex-wrap:nowrap}.hctl .nav b{min-width:6.6em}.hctl .seg[hidden]+.nav{margin-left:auto;margin-right:auto}}
+@media(max-width:899px){.hctl .nav{gap:4px}.hctl .nav b{min-width:0;white-space:nowrap;font-size:14.5px;padding:0 4px}.hctl .nav .ib{width:38px;height:38px}}

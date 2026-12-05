@@ -1,7 +1,7 @@
 
 {
 const K='budget-familiare-v1';
-const APPV='1.6';
+const APPV='2.0';
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),TY=now.getFullYear(),TM=now.getMonth(),TD=now.getDate();
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -19,13 +19,44 @@ const CATS=[['casa','Casa e affitto/mutuo','S',0],['spesa','Spesa/Alimentari','S
 const THEMES=[['menta','Menta','#b8f5d0','#123726','#17915a'],['cielo','Cielo','#bfe0ff','#0f2b45','#2a74c9'],['pesca','Pesca','#ffd2b5','#44220d','#d9622a'],['lavanda','Lavanda','#ddd3ff','#251b4b','#6a52d4'],['limone','Limone','#f4e98a','#373210','#a88a00']];
 const METHODS=['Carta di debito','Bonifico','Contanti','PayPal/Wallet','Altro'];
 
-const blank=()=>({saldo:0,goal:0,cats:CATS.map(c=>({...c})),methods:[...METHODS],tx:[]});
-let S;
-try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!S||!Array.isArray(S.tx)||S.sample)S=blank();
+const blank=()=>({saldo:0,goal:0,cats:CATS.map(c=>({...c})),methods:[...METHODS],tx:[],goals:[],tex:'curve'});
+/* profili: elenco in PM, dati di ogni profilo nella sua chiave (il primo resta in K) */
+const PM='gruzzolo-profili';
+let META;try{META=JSON.parse(localStorage.getItem(PM))}catch(e){}
+if(!META||!Array.isArray(META.list)||!META.list.length)META={active:'p1',list:[{id:'p1',name:'',photo:'',title:''}]};
+if(!META.list.some(p=>p.id===META.active))META.active=META.list[0].id;
+const pkey=id=>id==='p1'?K:'gruzzolo-p-'+id;
+const prof=()=>META.list.find(p=>p.id===META.active);
+const saveMeta=()=>{try{localStorage.setItem(PM,JSON.stringify(META));return true}catch(e){toast('Memoria del telefono piena: usa foto più piccole o meno foto',null);return false}};
+function loadS(id){let s;try{s=JSON.parse(localStorage.getItem(pkey(id)))}catch(e){}if(!s||!Array.isArray(s.tx)||s.sample)s=blank();if(!Array.isArray(s.goals))s.goals=[];if(!s.tex)s.tex='curve';return s}
+let S=loadS(META.active);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-function applyTheme(){const t=THEMES.find(x=>x[0]===S.theme)||THEMES[0],st=document.documentElement.style;st.setProperty('--mint',`light-dark(${t[2]},${t[3]})`);st.setProperty('--mink',`light-dark(#0b0c0b,${t[2]})`);st.setProperty('--bar',`light-dark(${t[4]},${t[2]})`);st.setProperty('--soft',`light-dark(color-mix(in srgb,${t[4]} 40%,${t[2]}),${t[4]})`);st.setProperty('--inc',`light-dark(${t[2]},${t[4]})`)}
-function applyMode(){document.documentElement.dataset.mode=S.mode||'auto'}
+function applyTheme(){const t=THEMES.find(x=>x[0]===S.theme)||THEMES[0],st=document.documentElement.style;st.setProperty('--tex',S.tex==='none'?'none':texture(S.tex,t[2]));st.setProperty('--mint',`light-dark(${t[2]},${t[3]})`);st.setProperty('--mink',`light-dark(#0b0c0b,${t[2]})`);st.setProperty('--bar',`light-dark(${t[4]},${t[2]})`);st.setProperty('--soft',`light-dark(color-mix(in srgb,${t[4]} 40%,${t[2]}),${t[4]})`);st.setProperty('--inc',`light-dark(${t[2]},${t[4]})`)}
+const DQ=matchMedia('(prefers-color-scheme: dark)');
+function applyMode(){const m=S.mode||'auto',r=document.documentElement;r.dataset.mode=m;r.classList.toggle('dk',m==='dark'||(m==='auto'&&DQ.matches))}
+DQ.addEventListener&&DQ.addEventListener('change',applyMode);
+
+/* texture del tema personale: curve di livello o mosaico, generate qui (niente immagini esterne) */
+const TXC={};
+function texture(kind,col){const k=kind+col;if(TXC[k])return TXC[k];const W=360,H=340;let body='';
+  let seed=7;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  if(kind==='mosaico'){const c=34;for(let j=0;j<H;j+=c)for(let i=0;i<W;i+=c){const cx=i+c/2,cy=j+c/2,fade=Math.max(0,1-i/W*1.15);
+      for(const[a,b]of[[[i,j],[i+c,j]],[[i+c,j],[i+c,j+c]],[[i+c,j+c],[i,j+c]],[[i,j+c],[i,j]]]){const o=(.02+rand()*.12)*fade;if(o>.004)body+=`<path d='M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${cx} ${cy}Z' fill-opacity='${o.toFixed(3)}'/>`}}
+    body=`<g fill='${col}'>${body}</g>`}
+  else{const WV=[[.9,.021,-.012,1.3],[.7,-.018,.026,4.1],[.5,.03,.017,2.2],[.6,-.009,-.028,5.4],[.45,.025,-.03,.7],[.8,.012,.02,3.3],[.4,-.027,.008,1.9]];
+    const s=4,nx=W/s+1,ny=Math.ceil(H/s)+1,F=[];let lo=1e9,hi=-1e9;
+    for(let j=0;j<ny;j++){F[j]=[];for(let i=0;i<nx;i++){const X=i*s,Y=j*s;let v=0;for(const[a,fx,fy,ph]of WV)v+=a*Math.sin(fx*X+fy*Y+ph);F[j][i]=v;lo=Math.min(lo,v);hi=Math.max(hi,v)}}
+    for(let li=1;li<23;li++){const lv=lo+(hi-lo)*li/23,segs=[];
+      for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const v=[F[j][i],F[j][i+1],F[j+1][i+1],F[j+1][i]],p=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],pts=[];
+        for(let e=0;e<4;e++){const a=v[e],b=v[(e+1)%4];if((a<lv)!==(b<lv)){const t=(lv-a)/(b-a),A=p[e],B=p[(e+1)%4];pts.push([(A[0]+t*(B[0]-A[0]))*s,(A[1]+t*(B[1]-A[1]))*s])}}
+        if(pts.length===2)segs.push(pts);else if(pts.length===4)segs.push(pts.slice(0,2),pts.slice(2))}
+      const key=q=>q[0].toFixed(1)+','+q[1].toFixed(1),adj=new Map();segs.forEach((sg,n)=>{for(const q of sg){const kk=key(q);if(!adj.has(kk))adj.set(kk,[]);adj.get(kk).push(n)}});
+      const used=new Set(),dash=li%3===2?` stroke-dasharray='2 2.5'`:'';
+      for(let n=0;n<segs.length;n++){if(used.has(n))continue;used.add(n);const line=[...segs[n]];
+        for(const end of[1,0])for(;;){const q=key(end?line[line.length-1]:line[0]),nx2=(adj.get(q)||[]).find(m=>!used.has(m));if(nx2==null)break;used.add(nx2);const[a,b]=segs[nx2],o=key(a)===q?b:a;end?line.push(o):line.unshift(o)}
+        if(line.length>3)body+=`<polyline points='${line.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}'${dash}/>`}}
+    body=`<g fill='none' stroke='${col}' stroke-opacity='.15' stroke-width='.8'>${body}</g>`}
+  return TXC[k]=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}' viewBox='0 0 ${W} ${H}' preserveAspectRatio='xMidYMid slice'>${body}</svg>`)}")`}
 applyTheme();applyMode();
 
 /* logo: sacchetto di monete, colori dal tema */
@@ -41,17 +72,21 @@ function logo(){const u='lg'+(lgN++);const D='var(--bar)';
   <path d="M15 42 C14 48 15.5 53 18.5 57" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M34 42 C36 48 35 54 32 59" fill="none" style="stroke:${D}" stroke-opacity=".18" stroke-width="1.6" stroke-linecap="round"/></svg>`}
 document.querySelectorAll('[data-logo]').forEach(e=>e.innerHTML=logo());
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(pkey(META.active),JSON.stringify(S))}catch(e){toast('Memoria del telefono piena: togli qualche foto dagli obiettivi',null)}};
 
 const PK='budget-familiare-pin';let locked=false;const accOpen={S:true,E:false};
-let cy=TY,cm=TM,view='mese',q='',ft='all',undoFn=null,tTimer;
+let cy=TY,cm=TM,view='home',hm='mese',q='',ft='all',undoFn=null,tTimer,goSec=null,gAnim=null;
 const cat=id=>S.cats.find(c=>c.id===id)||{name:'Senza categoria',t:'S',budget:0};
 const ofMonth=(y,m)=>S.tx.filter(x=>x.d.startsWith(`${y}-${pad(m+1)}`));
 const sum=(a,t)=>a.reduce((s,x)=>s+(x.t===t?x.amt:0),0);
 const budS=()=>S.cats.filter(c=>c.t==='S').reduce((s,c)=>s+(+c.budget||0),0);
 const budE=()=>S.cats.filter(c=>c.t==='E').reduce((s,c)=>s+(+c.budget||0),0);
-const startBal=(y,m)=>{const k=`${y}-${pad(m+1)}-01`;return S.saldo+S.tx.reduce((s,x)=>x.d<k?s+(x.t==='E'?x.amt:-x.amt):s,0)};
-function month(y,m){const l=ofMonth(y,m),inc=sum(l,'E'),exp=sum(l,'S'),st=startBal(y,m);return{l,inc,exp,st,end:st+inc-exp,sav:inc-exp,bud:budS()}}
+/* obiettivi: "conto" = giroconto su un conto a parte (abbassa il saldo), "riserva" = soldi accantonati (abbassano solo "puoi ancora spendere") */
+const gMoves=mode=>S.goals.filter(g=>g.mode===mode).flatMap(g=>g.moves.filter(x=>!x.init));
+const gSaved=g=>g.moves.reduce((s,x)=>s+x.a,0);
+const gP=g=>g.target>0?Math.max(0,gSaved(g))/g.target:0;
+const startBal=(y,m)=>{const k=`${y}-${pad(m+1)}-01`;return S.saldo+S.tx.reduce((s,x)=>x.d<k?s+(x.t==='E'?x.amt:-x.amt):s,0)-gMoves('conto').reduce((s,x)=>x.d<k?s+x.a:s,0)};
+function month(y,m){const l=ofMonth(y,m),inc=sum(l,'E'),exp=sum(l,'S'),st=startBal(y,m),pre=`${y}-${pad(m+1)}`,gl=gMoves('conto').filter(x=>x.d.startsWith(pre)),gir=gl.reduce((s,x)=>s+x.a,0),res=gMoves('riserva').reduce((s,x)=>x.d.startsWith(pre)?s+x.a:s,0);return{l,inc,exp,st,gl,gir,res,end:st+inc-exp-gir,sav:inc-exp,bud:budS()}}
 const ICO={casa:'home',spesa:'cart',fuori:'cup',gpl:'fuel',auto:'car',salute:'heart',assic:'shield',abbon:'repeat',shop:'bag',viaggi:'plane',regali:'gift',impr:'bolt',altroS:'dots',stip:'brief',bonus:'star',rimb:'undo',vend:'tag',altroE:'dots'};
 const GUESS=[[/casa|affitt|mutuo|condomin/,'home'],[/spesa|aliment|supermerc|esselunga|coop|conad|carrefour|lidl|eurospin|penny|aldi|despar|iper|famila|crai|tigre|todis|bennet|naturasi|pam\b|^md$/,'cart'],[/ristor|^bar|pizz|uscit|caff|mcdonald|burger|kfc|sushi|trattor|osteria|pub\b|gelat|deliveroo|glovo|justeat/,'cup'],[/benzin|gpl|carbur|diesel|^eni|enilive|q8|tamoil|esso|agip|^ip$|shell|api\b|metano/,'fuel'],[/auto|moto|bollo|parchegg|telepass|autostrad|officin|gommist/,'car'],[/salut|medic|farmac|dentist|ottic/,'heart'],[/assicur/,'shield'],[/abbonam|netflix|spotify|palestr|disney|prime|apple\.com|icloud|dazn|now\s?tv/,'repeat'],[/shop|vestit|scarpe|amazon|zara|h&m|decathlon|ikea|zalando|mediaworld|unieuro|primark|ovs/,'bag'],[/viagg|vacanz|hotel|volo|ryanair|easyjet|ita\s?airways|trenitalia|italo|booking|airbnb/,'plane'],[/regal/,'gift'],[/bollett|luce|gas|energia|impreviste/,'bolt'],[/stipend|lavoro|pension/,'brief'],[/bonus|premio|tredicesim/,'star'],[/rimbors/,'undo'],[/vendit/,'tag']];
 const icoName=c=>ICO[c.id]||(GUESS.find(([re])=>re.test((c.name||'').toLowerCase()))||[0,'tag'])[1];
@@ -86,11 +121,11 @@ const ro=new ResizeObserver(drawChart);
 function chartPointer(e){const s=$('#bal');if(!s||!chart||!chart.X)return;const x=e.clientX-s.getBoundingClientRect().left;const d=Math.round((x-chart.L)/(chart.W-chart.L-chart.R)*(chart.n-1))+1;const nd=Math.max(1,Math.min(chart.pts.length,d));if(nd!==chart.hover){chart.hover=nd;drawChart()}}
 
 function vMese(){
-  const M=month(cy,cm),left=M.bud-M.exp,used=M.bud?M.exp/M.bud:0,goal=+S.goal||0;
+  const M=month(cy,cm),left=M.bud-M.exp-M.res,used=M.bud?(M.exp+M.res)/M.bud:0,goal=+S.goal||0;
   const isNow=cy===TY&&cm===TM,n=dim(cy,cm),upto=isNow?TD:(cy>TY||(cy===TY&&cm>TM)?0:n);
-  const pts=[];let run=M.st;for(let d=1;d<=upto;d++){const k=ymd(cy,cm,d);for(const x of M.l)if(x.d===k)run+=x.t==='E'?x.amt:-x.amt;pts.push(run)}
+  const pts=[];let run=M.st;for(let d=1;d<=upto;d++){const k=ymd(cy,cm,d);for(const x of M.l)if(x.d===k)run+=x.t==='E'?x.amt:-x.amt;for(const x of M.gl)if(x.d===k)run-=x.a;pts.push(run)}
   let proj=null,fcText='';
-  if(isNow&&pts.length>=2&&M.exp>0&&TD<n){const rec=M.l.reduce((s,x)=>s+(x.t==='S'&&x.rec?x.amt:0),0),pe=rec+(M.exp-rec)/TD*n,pv=M.st+M.inc-pe;proj={d:n,v:pv};fcText=`A questo ritmo spenderai circa <b>${f0(pe)}</b>${M.bud?` (budget ${f0(M.bud)})`:''} e chiuderai il mese con un saldo di circa <b>${f0(pv)}</b>.`}
+  if(isNow&&pts.length>=2&&M.exp>0&&TD<n){const rec=M.l.reduce((s,x)=>s+(x.t==='S'&&x.rec?x.amt:0),0),pe=rec+(M.exp-rec)/TD*n,pv=M.st+M.inc-pe-M.gir;proj={d:n,v:pv};fcText=`A questo ritmo spenderai circa <b>${f0(pe)}</b>${M.bud?` (budget ${f0(M.bud)})`:''} e chiuderai il mese con un saldo di circa <b>${f0(pv)}</b>.`}
   chart=pts.length?{pts,n,st:M.st,proj,hover:null}:null;
   const bycat=S.cats.filter(c=>c.t==='S').map(c=>{const sp=M.l.reduce((s,x)=>s+(x.t==='S'&&x.c===c.id?x.amt:0),0);return{c,sp,r:c.budget?sp/c.budget:(sp?2:0)}}).sort((a,b)=>b.sp-a.sp||b.c.budget-a.c.budget);
   const nec=M.l.reduce((s,x)=>s+(x.t==='S'&&x.nec==='N'?x.amt:0),0),dis=M.exp-nec;
@@ -99,7 +134,7 @@ function vMese(){
     <div><div class="lbl">${left>=0?'Puoi ancora spendere':'Hai superato il budget di'}</div>
     <div class="big num" data-v="${Math.abs(left)}">${f(Math.abs(left))}</div></div>
     <div><div class="meter ${used>1?'over':''}"><i style="width:${Math.min(used,1)*100}%"></i></div>
-    <p style="margin:8px 0 0;font-size:15px">Usato ${pc(used)} di ${f0(M.bud)} di budget</p></div>
+    <p style="margin:8px 0 0;font-size:15px">Usato ${pc(used)} di ${f0(M.bud)} di budget${M.res?` · ${f0(M.res)} accantonati per gli obiettivi`:''}</p></div>
     <div class="figs">
       <div><span>Saldo ${isNow?'attuale':'a fine mese'}</span><b data-v="${M.end}">${f(M.end)}</b></div>
       <div><span>Risparmio del mese</span><b data-v="${M.sav}">${f(M.sav)}</b></div>
@@ -170,10 +205,13 @@ function vSet(){
     <h3>Chiaro o scuro</h3>
     <div class="seg" id="md">${[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']].map(([k,n])=>`<button type="button" data-md="${k}" class="${md===k?'on':''}" aria-pressed="${md===k}">${n}</button>`).join('')}</div>
     <p class="sub" style="margin-top:6px">Automatico segue le impostazioni del telefono o del computer.</p>
+    <h3>Texture dei riquadri</h3>
+    <div class="seg" id="tx">${[['curve','Curve di livello'],['mosaico','Mosaico'],['none','Nessuna']].map(([k,n])=>`<button type="button" data-tex="${k}" class="${(S.tex||'curve')===k?'on':''}" aria-pressed="${(S.tex||'curve')===k}">${n}</button>`).join('')}</div>
+    <p class="sub" style="margin-top:6px">Si vede con il tema scuro.</p>
   </section>
   <section class="card"><h2>Saldo e obiettivo</h2>
     <div class="f"><label for="saldo">Saldo iniziale disponibile</label><input id="saldo" type="number" step="0.01" inputmode="decimal" value="${S.saldo}"></div>
-    <div class="f"><label for="goal">Obiettivo di risparmio mensile</label><input id="goal" type="number" step="1" min="0" inputmode="decimal" placeholder="Es. 200" value="${S.goal||''}"></div>
+    <div class="f"><label for="goal">Obiettivo di risparmio del mese</label><input id="goal" type="number" step="1" min="0" inputmode="decimal" placeholder="Es. 200" value="${S.goal||''}"></div>
     <div class="kpis"><div class="kpi"><span>Entrate previste</span><b>${f0(budE())}</b></div><div class="kpi"><span>Budget spese</span><b>${f0(budS())}</b></div><div class="kpi m"><span>Margine</span><b>${f0(budE()-budS())}</b></div></div>
     ${S.goal>0&&budE()-budS()<S.goal?`<p class="sub" style="color:var(--red)">Con questi budget l'obiettivo non è raggiungibile: il margine tra entrate previste e spese è di ${f0(budE()-budS())}, ${f0(S.goal-(budE()-budS()))} in meno dell'obiettivo.</p>`:`<p class="sub">Il margine è quanto resta tra entrate previste e budget spese.</p>`}
   </section>
@@ -194,15 +232,16 @@ function vSet(){
       <li>Paga qualcosa, poi qui tocca <b>Importa pagamenti</b> e scegli <b>pagamenti.txt</b>.</li>
     </ol><p class="sub">Il file non va mai svuotato: l'app ricorda quali righe ha già importato. Se preferisci, puoi scrivere le righe anche a mano: <code>2026-12-05;35,00;Esselunga;Visa</code>.</p></details>
   </section>
-  <section class="card"><h2>Sicurezza e backup</h2>
+  <section class="card" id="sec-sicurezza"><h2>Sicurezza</h2><p class="sub">Il PIN e Face ID valgono per tutti i profili.</p>
     <button type="button" class="tog" id="pintog" role="switch" aria-checked="${pin}"><span><b>Richiedi PIN all'apertura</b><small>${pin?'Chiesto a ogni apertura e dopo 30 secondi fuori dall\'app':'Chiunque apra l\'app sul telefono sbloccato vede i tuoi dati'}</small></span><i></i></button>
     <button type="button" class="tog" id="biotog" role="switch" aria-checked="${pin&&!!bioRec()}" ${pin&&bioAvail?'':'disabled'} style="margin-top:10px"><span><b>Sblocca con Face ID</b><small>${!pin?'Attiva prima il PIN: resta come riserva se Face ID non ti riconosce':!bioAvail?bioWhy:bioRec()?'All\'apertura tocchi "Sblocca con Face ID"; il PIN resta come riserva':'Più veloce del PIN, che resta come riserva'}</small></span><i></i></button>
     ${pin?'<p style="margin:8px 0 0"><button type="button" class="btn" id="pinchg">Cambia PIN</button></p>':''}
-    <h3>Backup</h3>
-    <p class="sub">I dati restano solo su questo dispositivo. Fai un backup ogni tanto e salvalo su File o iCloud: con una password il file è cifrato.</p>
+  </section>
+  <section class="card" id="sec-backup"><h2>Backup</h2>
+    <p class="sub">I dati restano solo su questo dispositivo. Fai un backup ogni tanto e salvalo su File o iCloud: con una password il file è cifrato. Il backup contiene tutti i profili.</p>
     <div class="f" style="margin-top:12px"><label for="pw">Password del backup (consigliata)</label><input id="pw" type="password" autocomplete="new-password" placeholder="Almeno 8 caratteri"></div>
     <div class="acts" style="justify-content:flex-start"><button type="button" class="btn p" id="exp">Esporta backup</button><button type="button" class="btn" id="imp">Importa backup</button><input id="impf" type="file" accept=".json,application/json" hidden></div>
-    <h3>Cancella</h3><div class="acts" style="justify-content:flex-start;margin:0"><button type="button" class="btn r" id="wipe">Cancella tutti i movimenti</button><button type="button" class="btn r" id="reset">Azzera tutta l'app</button></div>
+    <h3>Cancella</h3><p class="sub">Vale solo per il profilo ${esc(prof().name||'Personale')}.</p><div class="acts" style="justify-content:flex-start;margin:0"><button type="button" class="btn r" id="wipe">Cancella i movimenti</button><button type="button" class="btn r" id="reset">Azzera il profilo</button></div>
   </section></div><p class="ver">Gruzzolo · versione ${APPV}</p>`;
 }
 
@@ -213,10 +252,11 @@ async function exportBackup(){
   const pw=$('#pw').value;
   if(pw&&pw.length<8){toast('La password deve avere almeno 8 caratteri',null);$('#pw').focus();return}
   try{
-    let out={app:'budget-familiare',v:1,enc:false,data:S};
+    save();const all={meta:META,profiles:Object.fromEntries(META.list.map(p=>[p.id,p.id===META.active?S:loadS(p.id)]))};
+    let out={app:'budget-familiare',v:2,enc:false,data:all};
     if(pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
-      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFrom(pw,salt),new TextEncoder().encode(JSON.stringify(S)));
-      out={app:'budget-familiare',v:1,enc:true,salt:b64(salt),iv:b64(iv),data:b64(ct)}}
+      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFrom(pw,salt),new TextEncoder().encode(JSON.stringify(all)));
+      out={app:'budget-familiare',v:2,enc:true,salt:b64(salt),iv:b64(iv),data:b64(ct)}}
     const name=`gruzzolo-backup-${TODAY}.json`,file=new File([JSON.stringify(out)],name,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});toast('Backup pronto',null);return}catch(e){if(e.name==='AbortError')return}}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -229,26 +269,160 @@ async function importBackup(file){
     let d=o.data;
     if(o.enc){const pw=$('#pw').value;if(!pw){toast('Scrivi la password del backup, poi riprova',null);$('#pw').focus();return}
       try{d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},await keyFrom(pw,ub64(o.salt)),ub64(o.data))))}catch(e){toast('Password sbagliata',null);return}}
+    if(d&&d.meta&&d.profiles){/* backup con tutti i profili */
+      if(!Array.isArray(d.meta.list)||!d.meta.list.length||d.meta.list.some(p=>!d.profiles[p.id]||!Array.isArray(d.profiles[p.id].tx)))throw 0;
+      save();const snap=snapAll();
+      for(const p of META.list)try{localStorage.removeItem(pkey(p.id))}catch(_){}
+      for(const p of d.meta.list)localStorage.setItem(pkey(p.id),JSON.stringify(d.profiles[p.id]));
+      META=d.meta;if(!META.list.some(p=>p.id===META.active))META.active=META.list[0].id;saveMeta();S=loadS(META.active);applyTheme();applyMode();render();
+      toast(`Backup importato: ${d.meta.list.length} ${d.meta.list.length===1?'profilo':'profili'}`,()=>{restoreAll(snap);render()});return}
     if(!d||!Array.isArray(d.tx)||!Array.isArray(d.cats))throw 0;
-    const old=S;S=d;applyTheme();applyMode();save();render();toast(`Backup importato: ${d.tx.length} movimenti`,()=>{S=old;applyTheme();applyMode();save();render()});
+    if(!Array.isArray(d.goals))d.goals=[];
+    const old=S;S=d;applyTheme();applyMode();save();render();toast(`Backup importato nel profilo ${prof().name||'Personale'}: ${d.tx.length} movimenti`,()=>{S=old;applyTheme();applyMode();save();render()});
   }catch(e){toast('File di backup non valido',null)}
 }
-function welcome(){return S.tx.length||budS()?'':`<section class="card welcome"><h2>Benvenuto</h2><p class="sub">Per iniziare imposta il saldo di partenza e i budget mensili, poi aggiungi i movimenti con il tasto +.</p><p><a class="btn p" href="#impostazioni">Vai alle impostazioni</a></p></section>`}
+function snapAll(){return{meta:JSON.stringify(META),keys:Object.fromEntries(META.list.map(p=>[pkey(p.id),localStorage.getItem(pkey(p.id))]))}}
+function restoreAll(sn){for(const p of META.list)try{localStorage.removeItem(pkey(p.id))}catch(_){}for(const[k,v]of Object.entries(sn.keys))if(v!=null)localStorage.setItem(k,v);META=JSON.parse(sn.meta);saveMeta();S=loadS(META.active);applyTheme();applyMode()}
+function welcome(){return S.tx.length||budS()?'':`<section class="card welcome"><h2>Benvenuto</h2><p class="sub">Per iniziare imposta il saldo di partenza e i budget mensili, poi aggiungi i movimenti con il tasto +.</p><p><a class="btn p" href="#impostazioni">Vai alle impostazioni</a></p><p class="sub" style="margin:10px 0 0">Le impostazioni sono anche nel tasto del profilo, in basso a destra.</p></section>`}
 let animT;
 function countUp(){if(RM)return;document.querySelectorAll('#view [data-v]').forEach(el=>{const v=+el.dataset.v,F=el.dataset.fmt==='f0'?f0:f,t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/750),e=1-(1-k)**3;el.textContent=F(v*e);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
+const homeTitle=(p=prof())=>p.title||(p.name?`Ciao, ${p.name}`:'Ciao!');
+const PT={movimenti:'Movimenti',obiettivi:'Obiettivi',impostazioni:'Impostazioni'};
+function avatar(p,cls='av'){const n=(p.name||'P').trim().charAt(0).toUpperCase();return p.photo?`<span class="${cls}" style="background-image:url('${esc(p.photo)}')"></span>`:`<span class="${cls}">${esc(n)}</span>`}
+function header(){const p=prof();$('#ttl').textContent=view==='home'?homeTitle(p):PT[view];$('#tav').outerHTML=avatar(p,'av" id="tav');
+  $('#hm').hidden=view!=='home';$('#hm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.hm===hm));
+  $('#nav').style.display=view==='home'||view==='movimenti'?'':'none';
+  $('#per').textContent=view==='home'&&hm==='anno'?String(cy):`${MESI[cm]} ${cy}`;
+  for(const a of document.querySelectorAll('#tabs a'))a.classList.toggle('on',a.getAttribute('href')==='#'+view);
+  $('#tprof').classList.toggle('on',view==='impostazioni');document.title=view==='home'?'Gruzzolo':PT[view]+' · Gruzzolo'}
 function render(anim,dir){
   if(locked)return;
-  const h=location.hash.slice(1);view=['mese','movimenti','anno','impostazioni'].includes(h)?h:'mese';
-  for(const a of document.querySelectorAll('#tabs a'))a.classList.toggle('on',a.getAttribute('href')==='#'+view);
-  $('#nav').style.display=view==='impostazioni'?'none':'';
-  $('#per').textContent=view==='anno'?String(cy):`${MESI[cm]} ${cy}`;
+  let h=location.hash.slice(1);if(h==='mese'||h==='anno'){hm=h;h='home'}
+  view=['home','movimenti','obiettivi','impostazioni'].includes(h)?h:'home';
+  header();
   const v=$('#view');
-  v.innerHTML=(view==='mese'?welcome()+recCard()+vMese():view==='movimenti'?vMov():view==='anno'?vAnno():vSet());
+  v.innerHTML=(view==='home'?(hm==='mese'?welcome()+recCard()+vMese():vAnno()):view==='movimenti'?vMov():view==='obiettivi'?vGoals():vSet());
+  if(view==='obiettivi')goalLayout();
+  if(goSec){const e=$('#sec-'+goSec);goSec=null;if(e)setTimeout(()=>e.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}),60)}
+  if(gAnim){const a=gAnim;gAnim=null;setTimeout(()=>goalAnim(a.id,a.k),anim?450:60)}
   v.classList.remove('anim','slide-l','slide-r');
   if(anim&&!RM){void v.offsetWidth;v.classList.add('anim');if(dir)v.classList.add('slide-'+dir);clearTimeout(animT);animT=setTimeout(()=>v.classList.remove('anim','slide-l','slide-r'),1100);countUp()}
   ro.disconnect();const s=$('#bal');if(s){ro.observe(s);drawChart();s.addEventListener('pointerdown',chartPointer);s.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)chartPointer(e)});s.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&chart){chart.hover=null;drawChart()}})}
 }
 
+
+/* ---------- obiettivi ---------- */
+const GICO=['plane','car','home','gift','shield','heart','star','bag','brief','cup','cart','tag'];
+const mLeft=due=>{const y=+due.slice(0,4),m=+due.slice(5,7)-1;return(y*12+m)-(TY*12+TM)+1};
+function gFoot(g){const sv=gSaved(g);if(g.target>0&&sv>=g.target)return 'Obiettivo raggiunto';
+  if(!g.due)return 'Senza scadenza';const n=mLeft(g.due),y=+g.due.slice(0,4),m=+g.due.slice(5,7)-1,lbl=`${MESI[m].toLowerCase()} ${y}`;
+  return n<=0?`Scadenza passata (${lbl})`:`Entro ${lbl} · ${f0(Math.ceil((g.target-sv)/n))}/mese`}
+function ring(p,cls='ring'){return `<span class="${cls}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" class="rt"/><circle cx="24" cy="24" r="20" class="rv" pathLength="100" stroke-dasharray="${Math.min(p,1)*100} 100"${p>0?'':' stroke-opacity="0"'} transform="rotate(-90 24 24)"/></svg><b>${Math.floor(Math.min(p,1)*100)}%</b></span>`}
+function gCard(g){const sv=gSaved(g),p=gP(g);
+  return `<button type="button" class="gcard${p>=1?' done':''}" data-gid="${esc(g.id)}"><span class="cov${g.photo?'':' nf'}"${g.photo?` style="background-image:url('${esc(g.photo)}')"`:''}>${g.photo?'':`<svg class="ic gico" aria-hidden="true"><use href="#i-${esc(g.icon||'star')}"/></svg>`}${ring(p)}<span class="gtx"><b>${esc(g.name)}</b><small>${f0(Math.max(0,sv))} di ${f0(g.target)}</small></span></span><span class="gfoot">${esc(gFoot(g))}</span></button>`}
+function vGoals(){
+  if(!S.goals.length)return `<section class="card gempty"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg><h2>Nessun obiettivo</h2><p class="sub">Una vacanza, un'auto nuova, un fondo per le emergenze: crea un obiettivo e metti da parte un po' alla volta.</p><p><button type="button" class="btn p" data-gnew="1">Crea il primo obiettivo</button></p></section>`;
+  const tot=S.goals.reduce((s,g)=>s+Math.max(0,gSaved(g)),0),open=S.goals.filter(g=>gP(g)<1).sort((a,b)=>gP(b)-gP(a)),nx=open[0];
+  return `<section class="card gsum"><div class="row2"><span>Messo da parte</span><b class="num" data-v="${tot}" data-fmt="f0">${f0(tot)}</b></div>
+  <p>In ${S.goals.length} ${S.goals.length===1?'obiettivo':'obiettivi'}${nx?` · prossimo traguardo: <b class="hl">${esc(nx.name)}</b> (${Math.floor(gP(nx)*100)}%)`:' · tutti raggiunti'}</p></section>
+  <div class="gl" id="gl">${S.goals.map(gCard).join('')}<button type="button" class="gadd" data-gnew="1"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Nuovo obiettivo</button></div>`}
+/* grandi finché entrano nello schermo, poi due per riga */
+function goalLayout(){const gl=$('#gl');if(!gl||innerWidth>=900)return;gl.classList.remove('two');const r=gl.getBoundingClientRect();if(r.bottom+scrollY>innerHeight-86)gl.classList.add('two')}
+function goalAnim(id,k){const c=document.querySelector(`.gcard[data-gid="${CSS.escape(id)}"]`);if(!c||RM)return;
+  c.scrollIntoView({block:'nearest'});c.classList.remove('a1','a2');void c.offsetWidth;c.classList.add(k===2?'a2':'a1');
+  const fx=document.createElement('span');fx.className='gfx';
+  fx.innerHTML=k===2?`<span class="gwin"><span class="gsack">${logo()}</span>${'<i class="gc"></i>'.repeat(7)}<b>Obiettivo raggiunto!</b></span>`:'<i class="gc"></i><i class="gc"></i><i class="gc"></i>';
+  c.appendChild(fx);setTimeout(()=>{fx.remove();c.classList.remove('a1','a2')},k===2?1600:900)}
+function pickImage(max,cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const fl=i.files[0];if(!fl)return;const u=URL.createObjectURL(fl),im=new Image();
+  im.onload=()=>{const sc=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);cb(cv.toDataURL('image/jpeg',.72))};
+  im.onerror=()=>{URL.revokeObjectURL(u);toast('Immagine non leggibile',null)};im.src=u};i.click()}
+function sheetHead(t){return `<div class="acts" style="margin:0 0 14px;align-items:center"><h2 style="margin:0">${t}</h2><button type="button" class="ib" id="close" aria-label="Chiudi">✕</button></div>`}
+function openSh(html){const sh=$('#sheet');$('#toast').classList.remove('show');sh.onchange=null;sh.oninput=null;sh.innerHTML=html;$('#ov').classList.add('show');return sh}
+function openGoal(id){const g=S.goals.find(z=>z.id===id);if(!g)return;const sv=gSaved(g),p=gP(g);
+  const mv=[...g.moves].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,12);
+  const sh=openSh(`${sheetHead(esc(g.name))}
+  <div class="gdet">${ring(p,'ring big')}<div><b class="num">${f(Math.max(0,sv))}</b><span>di ${f0(g.target)}${g.target>sv?` · mancano ${f0(g.target-sv)}`:''}</span><small>${esc(gFoot(g))}</small><small>${g.mode==='conto'?'Conto separato: i versamenti escono dal saldo':'Accantonati: restano sul conto e riducono quanto puoi spendere nel mese'}</small></div></div>
+  <div class="f" style="margin-top:16px"><label for="ga">Importo (€)</label><input class="amtin" id="ga" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0,00"></div>
+  <div class="acts" style="margin-top:4px"><button type="button" class="btn" id="gout">Preleva</button><button type="button" class="btn p" id="gin">Versa</button></div>
+  ${mv.length?`<h3>Movimenti</h3><div class="gmv">${mv.map(x=>`<div class="gmr"><span>${esc(new Date(x.d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}))}${x.init?' · già messi da parte':''}</span><b>${x.a>0?'+':'−'}${f(Math.abs(x.a))}</b><button type="button" class="ib sm" data-gmdel="${esc(x.id)}" aria-label="Elimina">✕</button></div>`).join('')}</div>`:''}
+  <div class="acts"><button type="button" class="btn r" id="gdel">Elimina obiettivo</button><button type="button" class="btn" id="gedit">Modifica</button></div>`);
+  sh.onsubmit=e=>{e.preventDefault();$('#gin').click()};
+  sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='close')return closeSheet();
+    if(b.id==='gin'||b.id==='gout'){const a=Math.round(parseFloat($('#ga').value)*100)/100;if(!(a>0)){$('#ga').focus();return}
+      if(b.id==='gout'&&a>sv+0.001){toast(`Puoi prelevare al massimo ${f(Math.max(0,sv))}`,null);return}
+      const p0=gP(g),mid='m'+Date.now();g.moves.push({id:mid,d:TODAY,a:b.id==='gin'?a:-a});const p1=gP(g);
+      if(p0<1&&p1>=1&&!g.m100){g.m100=g.m50=true;gAnim={id:g.id,k:2}}else if(p0<.5&&p1>=.5&&!g.m50){g.m50=true;gAnim={id:g.id,k:1}}
+      save();closeSheet();render();toast(b.id==='gin'?`Versati ${f(a)} in ${g.name}`:`Prelevati ${f(a)} da ${g.name}`,()=>{g.moves=g.moves.filter(z=>z.id!==mid);save();render()});return}
+    if(b.dataset.gmdel){const i=g.moves.findIndex(z=>z.id===b.dataset.gmdel),old=g.moves[i];g.moves.splice(i,1);save();render();openGoal(g.id);toast('Movimento eliminato',()=>{g.moves.splice(i,0,old);save();render();openGoal(g.id)});return}
+    if(b.id==='gedit')return openGoalEdit(g);
+    if(b.id==='gdel'){const i=S.goals.indexOf(g);S.goals.splice(i,1);save();closeSheet();render();toast(`Obiettivo “${g.name}” eliminato`,()=>{S.goals.splice(i,0,g);save();render()})}};
+  setTimeout(()=>$('#ga').focus(),60)}
+function openGoalEdit(g){const ed=!!g;g=g||{name:'',target:'',due:'',mode:'conto',icon:'star',photo:'',moves:[]};let mode=g.mode,icon=g.icon||'star',photo=g.photo||'';
+  const ph=()=>photo?`<span class="gph" style="background-image:url('${esc(photo)}')"></span><button type="button" class="btn sm" id="gphoto">Cambia foto</button><button type="button" class="btn sm r" id="gnophoto">Togli</button>`:`<button type="button" class="btn sm" id="gphoto">Scegli una foto</button>`;
+  const sh=openSh(`${sheetHead(ed?'Modifica obiettivo':'Nuovo obiettivo')}
+  <div class="f"><label for="gn">Nome</label><input id="gn" required value="${esc(g.name)}" placeholder="Es. Vacanza in Giappone"></div>
+  <div class="two"><div class="f"><label for="gt">Quanto ti serve (€)</label><input id="gt" type="number" inputmode="decimal" step="1" min="1" required value="${g.target}" placeholder="3000"></div>
+  <div class="f"><label for="gd">Entro (facoltativo)</label><input id="gd" type="month" value="${esc(g.due)}" min="${TODAY.slice(0,7)}"></div></div>
+  ${ed?'':`<div class="f"><label for="g0">Già messo da parte (€)</label><input id="g0" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0"></div>`}
+  <div class="f"><label>Dove sono i soldi</label><div class="seg" id="gm"><button type="button" data-gm="conto" class="${mode==='conto'?'on':''}">Conto separato</button><button type="button" data-gm="riserva" class="${mode==='riserva'?'on':''}">Accantonati</button></div>
+  <p class="sub" id="gmx" style="margin:6px 0 0"></p></div>
+  <div class="f"><label>Foto di copertina</label><div class="gphr" id="gphr">${ph()}</div></div>
+  <div class="f"><label>Icona (se non c'è la foto)</label><div class="chips gicons" id="gi">${GICO.map(k=>`<button type="button" data-gi="${k}" class="${k===icon?'on':''}" aria-label="${k}"><svg class="ic" aria-hidden="true"><use href="#i-${k}"/></svg></button>`).join('')}</div></div>
+  <div class="acts"><span></span><button class="btn p" type="submit">${ed?'Salva':'Crea obiettivo'}</button></div>`);
+  const mx=()=>{$('#gmx').textContent=mode==='conto'?'Li sposti su un conto a parte: ogni versamento esce dal saldo, ma non è una spesa.':'Restano sul conto principale: ogni versamento riduce quanto puoi ancora spendere nel mese.'};mx();
+  sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='close')return closeSheet();
+    if(b.dataset.gm){mode=b.dataset.gm;sh.querySelectorAll('#gm button').forEach(z=>z.classList.toggle('on',z===b));mx()}
+    if(b.dataset.gi){icon=b.dataset.gi;sh.querySelectorAll('#gi button').forEach(z=>z.classList.toggle('on',z===b))}
+    if(b.id==='gphoto')pickImage(900,u=>{photo=u;$('#gphr').innerHTML=ph()});
+    if(b.id==='gnophoto'){photo='';$('#gphr').innerHTML=ph()}};
+  sh.onsubmit=e=>{e.preventDefault();const name=$('#gn').value.trim(),target=Math.round(parseFloat($('#gt').value)*100)/100;
+    if(!name){$('#gn').focus();return}if(!(target>0)){$('#gt').focus();return}
+    Object.assign(g,{name,target,due:$('#gd').value||'',mode,icon,photo});
+    if(!ed){g.id='g'+Date.now();const a0=parseFloat(($('#g0')||{}).value);if(a0>0)g.moves.push({id:'m'+Date.now(),d:TODAY,a:Math.round(a0*100)/100,init:true});g.m50=gP(g)>=.5;g.m100=gP(g)>=1;S.goals.push(g)}
+    save();closeSheet();if(view!=='obiettivi')location.hash='#obiettivi';else render();toast(ed?'Obiettivo aggiornato':'Obiettivo creato',null)};
+  setTimeout(()=>{if(!ed)$('#gn').focus()},60)}
+
+/* ---------- profili ---------- */
+function openProfiles(){
+  const sh=openSh(`${sheetHead('Profili')}
+  <div class="plist">${META.list.map(p=>`<div class="pcard${p.id===META.active?' on':''}"><button type="button" class="pmain" data-pid="${esc(p.id)}">${avatar(p,'av big')}<span><b>${esc(p.name||'Personale')}</b><small>Profilo personale${p.id===META.active?' · in uso':''}</small></span></button><button type="button" class="ib" data-pedit="${esc(p.id)}" aria-label="Modifica ${esc(p.name||'profilo')}"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></button></div>`).join('')}
+  <button type="button" class="pnew" id="pnew"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Nuovo profilo</button></div>
+  <div class="plinks"><button type="button" data-goto="top"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg>Impostazioni</button><button type="button" data-goto="sicurezza"><svg class="ic" aria-hidden="true"><use href="#i-face"/></svg>Sicurezza (PIN e Face ID)</button><button type="button" data-goto="backup"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Backup</button></div>
+  <p class="ver">Gruzzolo · versione ${APPV}</p>`);
+  sh.onsubmit=e=>e.preventDefault();
+  sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='close')return closeSheet();
+    if(b.dataset.pid){closeSheet();if(b.dataset.pid!==META.active)switchProfile(b.dataset.pid)}
+    if(b.dataset.pedit)openProfEdit(b.dataset.pedit);
+    if(b.id==='pnew'){const id='p'+Date.now().toString(36),n=blank();n.theme=S.theme;n.mode=S.mode;n.pinAsked=true;
+      try{localStorage.setItem(pkey(id),JSON.stringify(n))}catch(e){toast('Memoria del telefono piena',null);return}
+      META.list.push({id,name:'',photo:'',title:''});saveMeta();openProfEdit(id,true)}
+    if(b.dataset.goto){closeSheet();goSec=b.dataset.goto==='top'?null:b.dataset.goto;if(view==='impostazioni')render();else location.hash='#impostazioni';if(!goSec)scrollTo(0,0)}}}
+function switchProfile(id,noSave){if(!noSave)save();META.active=id;saveMeta();S=loadS(id);applyTheme();applyMode();cy=TY;cm=TM;q='';ft='all';
+  if(location.hash&&location.hash!=='#home')location.hash='#home';else render(true);scrollTo(0,0);toast(`Profilo: ${prof().name||'Personale'}`,null)}
+function openProfEdit(id,isNew){const p=META.list.find(z=>z.id===id);if(!p)return;let photo=p.photo;
+  const ph=()=>`${avatar({...p,photo},'av big')}<button type="button" class="btn sm" id="pphoto">${photo?'Cambia foto':'Scegli una foto'}</button>${photo?'<button type="button" class="btn sm r" id="pnophoto">Togli</button>':''}`;
+  const sh=openSh(`${sheetHead(isNew?'Nuovo profilo':'Modifica profilo')}
+  <div class="f"><label for="pn">Nome</label><input id="pn" value="${esc(p.name)}" placeholder="Es. Marco" autocapitalize="words"></div>
+  <div class="f"><label>Foto</label><div class="gphr" id="pphr">${ph()}</div></div>
+  <div class="f"><label for="pt">Titolo della Home</label><input id="pt" value="${esc(p.title)}" placeholder="${esc(homeTitle({...p,title:''}))}"><p class="sub" style="margin:6px 0 0">Vuoto = “${esc(homeTitle({...p,title:''}))}”. Puoi cambiarlo anche tenendo premuto il titolo nella Home.</p></div>
+  <div class="acts">${META.list.length>1?'<button type="button" class="btn r" id="pdel">Elimina profilo</button>':'<span></span>'}<button class="btn p" type="submit">Salva</button></div>`);
+  sh.oninput=e=>{if(e.target.id==='pn'){const d=homeTitle({...p,name:e.target.value.trim(),title:''});$('#pt').placeholder=d}};
+  sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='close'){closeSheet();if(isNew)switchProfile(id);return}
+    if(b.id==='pphoto')pickImage(320,u=>{photo=u;$('#pphr').innerHTML=ph()});
+    if(b.id==='pnophoto'){photo='';$('#pphr').innerHTML=ph()}
+    if(b.id==='pdel'){const i=META.list.indexOf(p),raw=localStorage.getItem(pkey(id)),wasAct=META.active===id;META.list.splice(i,1);try{localStorage.removeItem(pkey(id))}catch(_){}
+      closeSheet();if(wasAct)switchProfile(META.list[0].id,true);else{saveMeta();render()}
+      toast(`Profilo “${p.name||'Personale'}” eliminato`,()=>{META.list.splice(i,0,p);try{raw&&localStorage.setItem(pkey(id),raw)}catch(_){}saveMeta();if(wasAct)switchProfile(id);else render()})}};
+  sh.onsubmit=e=>{e.preventDefault();const old={...p};p.name=$('#pn').value.trim();p.title=$('#pt').value.trim();p.photo=photo;if(!saveMeta()){Object.assign(p,old);return}
+    closeSheet();if(isNew)switchProfile(id);else{render();toast('Profilo aggiornato',null)}};
+  setTimeout(()=>$('#pn').focus(),60)}
+function openTitle(){const p=prof(),def=homeTitle({...p,title:''});
+  const sh=openSh(`${sheetHead('Titolo della Home')}<p class="sub" style="margin:-6px 0 12px">Profilo ${esc(p.name||'Personale')} · lo vedi solo tu</p>
+  <div class="f"><input id="ht" value="${esc(homeTitle(p))}" maxlength="40" enterkeyhint="done"></div><p class="sub" style="margin:6px 2px 0">Predefinito: “${esc(def)}”</p>
+  <div class="acts"><button type="button" class="btn" id="hrst">Ripristina</button><button class="btn p" type="submit">Salva</button></div>`);
+  sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='close')return closeSheet();if(b.id==='hrst'){p.title='';saveMeta();closeSheet();render()}};
+  sh.onsubmit=e=>{e.preventDefault();const v=$('#ht').value.trim();p.title=v===def?'':v;saveMeta();closeSheet();render()};
+  setTimeout(()=>{const i=$('#ht');i.focus();i.select()},60)}
 
 /* ricorrenti da confermare */
 const rkey=x=>[x.t,x.c,(x.desc||'').trim().toLowerCase()].join('|');
@@ -369,7 +543,7 @@ function openSheet(x){
 }
 function closeSheet(){const o=$('#ov');if(!o.classList.contains('show')||o.classList.contains('closing'))return;if(RM){o.classList.remove('show');return}o.classList.add('closing');setTimeout(()=>o.classList.remove('show','closing'),230)}
 function delTx(id){const i=S.tx.findIndex(z=>z.id===id);if(i<0)return;const old=S.tx[i];S.tx.splice(i,1);save();render();toast('Movimento eliminato',()=>{S.tx.splice(i,0,old);save();render()})}
-function go(step){if(view==='impostazioni')return;if(view==='anno')cy+=step;else{cm+=step;if(cm<0){cm=11;cy--}if(cm>11){cm=0;cy++}}render(true,step>0?'l':'r')}
+function go(step){if(view==='impostazioni'||view==='obiettivi')return;if(view==='home'&&hm==='anno')cy+=step;else{cm+=step;if(cm<0){cm=11;cy--}if(cm>11){cm=0;cy++}}render(true,step>0?'l':'r')}
 
 $('#add').onclick=()=>openSheet();
 $('#add2').onclick=()=>openSheet();
@@ -377,8 +551,16 @@ $('#ov').onclick=e=>{if(e.target.id==='ov')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('#undo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('#toast').classList.remove('show')};
 $('#prev').onclick=()=>go(-1);
+$('#tprof').onclick=()=>openProfiles();
+$('#hm').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.hm===hm)return;hm=b.dataset.hm;if(location.hash!=='#home'&&location.hash!=='')history.replaceState(null,'','#home');render(true)};
+/* tieni premuto il titolo della Home per cambiarlo */
+{let lp=null;const br=$('#brand');
+  br.addEventListener('pointerdown',()=>{if(view!=='home')return;clearTimeout(lp);lp=setTimeout(()=>{lp=null;if(navigator.vibrate)navigator.vibrate(10);openTitle()},550)});
+  for(const ev of['pointerup','pointercancel','pointerleave'])br.addEventListener(ev,()=>clearTimeout(lp));
+  br.addEventListener('contextmenu',e=>e.preventDefault())}
 $('#next').onclick=()=>go(1);
-addEventListener('hashchange',()=>{render(true);scrollTo(0,0);document.body.classList.remove('navhide')});
+addEventListener('hashchange',()=>{if(!goSec)scrollTo(0,0);render(true);document.body.classList.remove('navhide')});
+addEventListener('resize',()=>{if(view==='obiettivi')goalLayout()});
 let lastY=0;
 addEventListener('scroll',()=>{const y=scrollY,b=document.body;b.classList.toggle('compact',y>24);b.classList.toggle('notitle',y>160);if(y>lastY+8&&y>120)b.classList.add('navhide');else if(y<lastY-8||y<60)b.classList.remove('navhide');if(Math.abs(y-lastY)>8)lastY=y},{passive:true});
 document.addEventListener('click',e=>{if(chart&&chart.hover&&!e.target.closest('.fig')){chart.hover=null;drawChart()}});
@@ -400,12 +582,15 @@ $('#view').addEventListener('click',e=>{
   if(noClick)return;
   const tx=e.target.closest('.tx');if(tx){openSheet(S.tx.find(x=>x.id===tx.dataset.id));return}
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.gid)return openGoal(b.dataset.gid);
+  if(b.dataset.gnew)return openGoalEdit();
+  if(b.dataset.tex){S.tex=b.dataset.tex;applyTheme();save();render()}
   if(b.dataset.f){ft=b.dataset.f;render()}
   if(b.dataset.md){S.mode=b.dataset.md;applyMode();save();render()}
   if(b.dataset.th){S.theme=b.dataset.th;applyTheme();save();render()}
   if(b.dataset.del){const i=S.cats.findIndex(c=>c.id===b.dataset.del),old=S.cats[i];S.cats.splice(i,1);save();render();toast(`Categoria “${old.name}” eliminata`,()=>{S.cats.splice(i,0,old);save();render()})}
   if(b.id==='addc'){const n=$('#nc').value.trim();if(!n){$('#nc').focus();return}S.cats.push({id:'c'+Date.now(),name:n,t:$('#nt').value,budget:0});save();render();toast('Categoria aggiunta',null)}
-  if(b.id==='reset'){const old=S;S=blank();S.theme=old.theme;S.mode=old.mode;save();render();toast('App azzerata',()=>{S=old;save();render()})}
+  if(b.id==='reset'){const old=S;S=blank();S.theme=old.theme;S.mode=old.mode;S.tex=old.tex;S.pinAsked=old.pinAsked;save();render();toast('Profilo azzerato',()=>{S=old;save();render()})}
   if(b.id==='biotog'){if(bioRec()){try{localStorage.removeItem(FK)}catch(e){}render();toast('Face ID disattivato',null)}else bioEnable()}
   if(b.id==='pintog'){if(pinRec())showLock('verify',()=>{try{localStorage.removeItem(PK);localStorage.removeItem(FK)}catch(e){}hideLock();toast('PIN disattivato',null)},hideLock);else showLock('create',null,hideLock)}
   if(b.id==='pinchg')showLock('verify',()=>showLock('create',null,hideLock),hideLock);
@@ -455,7 +640,7 @@ function showLock(mode,cb,bk){
     <h1>Gruzzolo</h1>
     <p class="lk-msg">Vuoi proteggere l'app con un PIN di 4 cifre?<br>Ti verrà chiesto ogni volta che la apri.</p>
     <div class="lk-choice"><button type="button" class="lk-yes" id="lyes">Sì, imposta un PIN</button><button type="button" class="lk-no" id="lno">No, entra senza PIN</button></div>
-    <p class="lk-note">Puoi cambiare idea quando vuoi in Impostazioni → Sicurezza.</p></div>`;return}
+    <p class="lk-note">Puoi cambiare idea quando vuoi in Profilo → Sicurezza.</p></div>`;return}
   const canCancel=!!back;
   LK.innerHTML=`<div class="lk-in">
     <div class="lk-logo" aria-hidden="true">${logo()}</div>
@@ -495,7 +680,7 @@ LK.addEventListener('click',e=>{
   if(b.id==='lcancel'&&back)back();
   if(b.id==='lforgot'){LK.querySelector('.lk-in').innerHTML=`<div class="lk-logo" aria-hidden="true">${logo()}</div><h1>PIN dimenticato</h1><p class="lk-msg">Il PIN non si può recuperare. Puoi azzerare l'app: tutti i dati su questo telefono verranno cancellati. Potrai poi ripristinarli da un backup.</p><div class="lk-links"><button type="button" id="lback">Annulla</button><button type="button" id="lwipe" class="danger">Cancella tutto</button></div>`}
   if(b.id==='lback')showLock('unlock');
-  if(b.id==='lwipe'){try{localStorage.removeItem(PK);localStorage.removeItem(FK);localStorage.removeItem(K)}catch(e){}const th=S.theme,md=S.mode;S=blank();S.theme=th;S.mode=md;S.pinAsked=true;save();hideLock();toast('App azzerata',null)}
+  if(b.id==='lwipe'){try{localStorage.removeItem(PK);localStorage.removeItem(FK);for(const p of META.list)localStorage.removeItem(pkey(p.id));localStorage.removeItem(PM)}catch(e){}const th=S.theme,md=S.mode;META={active:'p1',list:[{id:'p1',name:'',photo:'',title:''}]};S=blank();S.theme=th;S.mode=md;S.pinAsked=true;save();hideLock();toast('App azzerata',null)}
 });
 document.addEventListener('keydown',e=>{if(!locked||!LK.querySelector('.lk-pad'))return;if(/^[0-9]$/.test(e.key))digit(e.key);if(e.key==='Backspace')digit('del')});
 document.addEventListener('visibilitychange',()=>{
