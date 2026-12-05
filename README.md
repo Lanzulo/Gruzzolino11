@@ -36,7 +36,7 @@ App per il budget familiare, pensata per iPhone. È una web app (PWA): si apre d
 ## Aggiornamenti
 
 1. Carica i file modificati con **Add file → Upload files**, sovrascrivendo quelli vecchi.
-2. In `sw.js` cambia il valore di `V` (per esempio da `gruzzolo-v7` a `gruzzolo-v8`), così i telefoni scaricano la versione nuova.
+2. In `sw.js` cambia il valore di `V` (per esempio da `gruzzolo-v8` a `gruzzolo-v9`), così i telefoni scaricano la versione nuova.
 3. Sull'iPhone chiudi e riapri l'app una o due volte.
 
 Se cambi l'icona, sull'iPhone bisogna togliere l'app dalla schermata Home e aggiungerla di nuovo. **Fai prima un backup.**
