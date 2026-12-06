@@ -536,3 +536,10 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 .lt .pcard.on{background:color-mix(in srgb,var(--mint) 35%,#fff)}
 .lt .set input,.lt .set select{background:#fff}
 .lt .figs div b{color:color-mix(in srgb,var(--soft) 35%,#0b2a1b)}
+/* blocco PIN: tocchi immediati, niente effetti pesanti dietro */
+.lk-pad button{-webkit-backdrop-filter:none;backdrop-filter:none;transition:none;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
+.lk-pad button:active,.lk-pad button.hit{background:color-mix(in srgb,var(--bg) 85%,transparent);transform:scale(.94)}
+.lock,.lock *{touch-action:manipulation}
+.lk-pad button{touch-action:none}
+body.locked .top,body.locked main,body.locked .fab{visibility:hidden}
+.splash{pointer-events:none}

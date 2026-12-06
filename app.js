@@ -1,7 +1,7 @@
 
 {
 const K='budget-familiare-v1';
-const APPV='2.1';
+const APPV='2.1.1';
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),TY=now.getFullYear(),TM=now.getMonth(),TD=now.getDate();
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -666,9 +666,11 @@ async function digit(k){
   fails++;entry='';dots(true);
   if(fails>=5){waitUntil=Date.now()+30000;fails=0;msg('Troppi tentativi: riprova tra 30 secondi')}else msg('PIN errato');
 }
+/* tastierino: la cifra entra appena il dito tocca, senza aspettare il click */
+LK.addEventListener('pointerdown',e=>{const b=e.target.closest('.lk-pad [data-k]');if(!b||e.button>0)return;e.preventDefault();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),140);digit(b.dataset.k)});
 LK.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.k){digit(b.dataset.k);return}
+  if(b.dataset.k){if(e.detail===0)digit(b.dataset.k);return}
   if(b.id==='lbio'){bioUnlock();return}
   if(b.id==='lyes')showLock('create',null,()=>showLock('ask'));
   if(b.id==='lno'){S.pinAsked=true;save();hideLock()}
@@ -687,6 +689,7 @@ if(pinRec())showLock('unlock');else if(!S.pinAsked)showLock('ask');else render(t
 {const sp=$('#splash');if(sp){
   const end=()=>{sp.classList.add('gone');setTimeout(()=>sp.remove(),450)};
   if(RM)setTimeout(end,150);
+  else if(locked)setTimeout(end,500);
   else setTimeout(()=>{const to=$('.top .bl');
     if(locked||!to||!to.offsetWidth)return end();
     // il sacchetto vola al suo posto nell'intestazione
