@@ -1,7 +1,7 @@
 
 {
 const K='budget-familiare-v1';
-const APPV='2.0';
+const APPV='2.1';
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),TY=now.getFullYear(),TM=now.getMonth(),TD=now.getDate();
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -31,22 +31,22 @@ const saveMeta=()=>{try{localStorage.setItem(PM,JSON.stringify(META));return tru
 function loadS(id){let s;try{s=JSON.parse(localStorage.getItem(pkey(id)))}catch(e){}if(!s||!Array.isArray(s.tx)||s.sample)s=blank();if(!Array.isArray(s.goals))s.goals=[];if(!s.tex)s.tex='curve';return s}
 let S=loadS(META.active);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-function applyTheme(){const t=THEMES.find(x=>x[0]===S.theme)||THEMES[0],st=document.documentElement.style;st.setProperty('--tex',S.tex==='none'?'none':texture(S.tex,t[2]));st.setProperty('--mint',`light-dark(${t[2]},${t[3]})`);st.setProperty('--mink',`light-dark(#0b0c0b,${t[2]})`);st.setProperty('--bar',`light-dark(${t[4]},${t[2]})`);st.setProperty('--soft',`light-dark(color-mix(in srgb,${t[4]} 40%,${t[2]}),${t[4]})`);st.setProperty('--inc',`light-dark(${t[2]},${t[4]})`)}
+function applyTheme(){const t=THEMES.find(x=>x[0]===S.theme)||THEMES[0],st=document.documentElement.style;st.setProperty('--tex',S.tex==='none'?'none':texture(S.tex,t[2],1));st.setProperty('--texl',S.tex==='none'?'none':texture(S.tex,t[4],0));st.setProperty('--mint',`light-dark(${t[2]},${t[3]})`);st.setProperty('--mink',`light-dark(#0b0c0b,${t[2]})`);st.setProperty('--bar',`light-dark(${t[4]},${t[2]})`);st.setProperty('--soft',`light-dark(color-mix(in srgb,${t[4]} 40%,${t[2]}),${t[4]})`);st.setProperty('--inc',`light-dark(${t[2]},${t[4]})`)}
 const DQ=matchMedia('(prefers-color-scheme: dark)');
-function applyMode(){const m=S.mode||'auto',r=document.documentElement;r.dataset.mode=m;r.classList.toggle('dk',m==='dark'||(m==='auto'&&DQ.matches))}
+function applyMode(){const m=S.mode||'auto',r=document.documentElement,dk=m==='dark'||(m==='auto'&&DQ.matches);r.dataset.mode=m;r.classList.toggle('dk',dk);r.classList.toggle('lt',!dk)}
 DQ.addEventListener&&DQ.addEventListener('change',applyMode);
 
 /* texture del tema personale: curve di livello o mosaico, generate qui (niente immagini esterne) */
 const TXC={};
-function texture(kind,col){const k=kind+col;if(TXC[k])return TXC[k];const W=360,H=340;let body='';
+function texture(kind,col,ink){const k=kind+col+ink,G=ink?'1':'0',GA=ink?'.55 -.12':'.75 -.16',GB=ink?'.6 -.14':'.8 -.18',OP=ink?'.36':'.6',SO=ink?'.035':'.07';if(TXC[k])return TXC[k];const W=360,H=340;let body='';
   let seed=7;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
   if(kind==='mosaico'){const c=34;for(let j=0;j<H;j+=c)for(let i=0;i<W;i+=c){const cx=i+c/2,cy=j+c/2,fade=Math.max(0,1-i/W*1.15);
       for(const[a,b]of[[[i,j],[i+c,j]],[[i+c,j],[i+c,j+c]],[[i+c,j+c],[i,j+c]],[[i,j+c],[i,j]]]){const o=(.02+rand()*.12)*fade;if(o>.004)body+=`<path d='M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${cx} ${cy}Z' fill-opacity='${o.toFixed(3)}'/>`}}
-    body=`<g fill='${col}'>${body}</g>`}
+    body=`<defs><filter id='g' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${G}  0 0 0 0 ${G}  0 0 0 0 ${G}  0 0 0 ${GA}'/></filter><mask id='m'><g fill='white'>${body.replace(/fill-opacity='([\d.]+)'/g,(m,o)=>`fill-opacity='${Math.min(1,o*7).toFixed(2)}'`)}</g></mask></defs><rect width='100%' height='100%' filter='url(#g)' mask='url(#m)' opacity='.55'/><g fill='${col}' opacity='.45'>${body}</g>`}
   else{const WV=[[.9,.021,-.012,1.3],[.7,-.018,.026,4.1],[.5,.03,.017,2.2],[.6,-.009,-.028,5.4],[.45,.025,-.03,.7],[.8,.012,.02,3.3],[.4,-.027,.008,1.9]];
     const s=4,nx=W/s+1,ny=Math.ceil(H/s)+1,F=[];let lo=1e9,hi=-1e9;
     for(let j=0;j<ny;j++){F[j]=[];for(let i=0;i<nx;i++){const X=i*s,Y=j*s;let v=0;for(const[a,fx,fy,ph]of WV)v+=a*Math.sin(fx*X+fy*Y+ph);F[j][i]=v;lo=Math.min(lo,v);hi=Math.max(hi,v)}}
-    for(let li=1;li<23;li++){const lv=lo+(hi-lo)*li/23,segs=[];
+    for(let li=1;li<12;li++){const lv=lo+(hi-lo)*li/12,segs=[];
       for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const v=[F[j][i],F[j][i+1],F[j+1][i+1],F[j+1][i]],p=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],pts=[];
         for(let e=0;e<4;e++){const a=v[e],b=v[(e+1)%4];if((a<lv)!==(b<lv)){const t=(lv-a)/(b-a),A=p[e],B=p[(e+1)%4];pts.push([(A[0]+t*(B[0]-A[0]))*s,(A[1]+t*(B[1]-A[1]))*s])}}
         if(pts.length===2)segs.push(pts);else if(pts.length===4)segs.push(pts.slice(0,2),pts.slice(2))}
@@ -54,8 +54,8 @@ function texture(kind,col){const k=kind+col;if(TXC[k])return TXC[k];const W=360,
       const used=new Set(),dash=li%3===2?` stroke-dasharray='2 2.5'`:'';
       for(let n=0;n<segs.length;n++){if(used.has(n))continue;used.add(n);const line=[...segs[n]];
         for(const end of[1,0])for(;;){const q=key(end?line[line.length-1]:line[0]),nx2=(adj.get(q)||[]).find(m=>!used.has(m));if(nx2==null)break;used.add(nx2);const[a,b]=segs[nx2],o=key(a)===q?b:a;end?line.push(o):line.unshift(o)}
-        if(line.length>3)body+=`<polyline points='${line.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}'${dash}/>`}}
-    body=`<g fill='none' stroke='${col}' stroke-opacity='.15' stroke-width='.8'>${body}</g>`}
+        if(line.length>3)body+=`<polyline points='${line.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}'/>`}}
+    body=`<defs><filter id='b' x='-10%' y='-10%' width='120%' height='120%'><feGaussianBlur stdDeviation='5'/></filter><filter id='g' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${G}  0 0 0 0 ${G}  0 0 0 0 ${G}  0 0 0 ${GB}'/></filter><mask id='m'><g fill='none' stroke='white' stroke-width='9' filter='url(#b)'>${body}</g></mask></defs><rect width='100%' height='100%' filter='url(#g)' mask='url(#m)' opacity='${OP}'/><g fill='none' stroke='${col}' stroke-opacity='${SO}' stroke-width='14' filter='url(#b)'>${body}</g>`}
   return TXC[k]=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}' viewBox='0 0 ${W} ${H}' preserveAspectRatio='xMidYMid slice'>${body}</svg>`)}")`}
 applyTheme();applyMode();
 
@@ -75,7 +75,7 @@ document.querySelectorAll('[data-logo]').forEach(e=>e.innerHTML=logo());
 const save=()=>{try{localStorage.setItem(pkey(META.active),JSON.stringify(S))}catch(e){toast('Memoria del telefono piena: togli qualche foto dagli obiettivi',null)}};
 
 const PK='budget-familiare-pin';let locked=false;const accOpen={S:true,E:false};
-let cy=TY,cm=TM,view='home',hm='mese',q='',ft='all',undoFn=null,tTimer,goSec=null,gAnim=null;
+const sxOpen=new Set(['aspetto']);let cy=TY,cm=TM,view='home',hm='mese',q='',ft='all',undoFn=null,tTimer,goSec=null,gAnim=null;
 const cat=id=>S.cats.find(c=>c.id===id)||{name:'Senza categoria',t:'S',budget:0};
 const ofMonth=(y,m)=>S.tx.filter(x=>x.d.startsWith(`${y}-${pad(m+1)}`));
 const sum=(a,t)=>a.reduce((s,x)=>s+(x.t===t?x.amt:0),0);
@@ -199,28 +199,23 @@ function vSet(){
   const pin=!!pinRec(),th=S.theme||'menta',md=S.mode||'auto';
   const acc=(t,label,tot)=>`<details class="acc" data-acc="${t}" ${accOpen[t]?'open':''}><summary><span>${label}</span><small>${S.cats.filter(c=>c.t===t).length} categorie · ${f0(tot)} al mese</small></summary>${tb(t)}</details>`;
   return `<div class="set">
-  <section class="card"><h2>Aspetto</h2>
-    <h3>Colore</h3>
-    <div class="sw" id="sw">${THEMES.map(([k,n,l])=>`<button type="button" data-th="${k}" class="${th===k?'on':''}" aria-pressed="${th===k}"><i style="background:${l}"></i>${n}</button>`).join('')}</div>
-    <h3>Chiaro o scuro</h3>
-    <div class="seg" id="md">${[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']].map(([k,n])=>`<button type="button" data-md="${k}" class="${md===k?'on':''}" aria-pressed="${md===k}">${n}</button>`).join('')}</div>
-    <p class="sub" style="margin-top:6px">Automatico segue le impostazioni del telefono o del computer.</p>
-    <h3>Texture dei riquadri</h3>
-    <div class="seg" id="tx">${[['curve','Curve di livello'],['mosaico','Mosaico'],['none','Nessuna']].map(([k,n])=>`<button type="button" data-tex="${k}" class="${(S.tex||'curve')===k?'on':''}" aria-pressed="${(S.tex||'curve')===k}">${n}</button>`).join('')}</div>
-    <p class="sub" style="margin-top:6px">Si vede con il tema scuro.</p>
-  </section>
-  <section class="card"><h2>Saldo e obiettivo</h2>
+  <details class="card sx" id="sec-aspetto" data-sx="aspetto" ${sxOpen.has("aspetto")?"open":""}><summary><h2>Aspetto</h2><small>${(THEMES.find(t=>t[0]===th)||THEMES[0])[1]} · ${{auto:"Auto",light:"Chiaro",dark:"Scuro"}[md]}</small></summary><div class="sxb">
+    <div class="srow"><span>Colore</span><div class="sw mini" id="sw">${THEMES.map(([k,n,l])=>`<button type="button" data-th="${k}" class="${th===k?'on':''}" aria-pressed="${th===k}" aria-label="${n}"><i style="background:${l}"></i></button>`).join('')}</div></div>
+    <div class="srow"><span>Tema</span><div class="seg sm" id="md">${[['auto','Auto'],['light','Chiaro'],['dark','Scuro']].map(([k,n])=>`<button type="button" data-md="${k}" class="${md===k?'on':''}" aria-pressed="${md===k}">${n}</button>`).join('')}</div></div>
+    <div class="srow"><span>Texture</span><div class="seg sm" id="tx">${[['curve','Curve'],['mosaico','Mosaico'],['none','Nessuna']].map(([k,n])=>`<button type="button" data-tex="${k}" class="${(S.tex||'curve')===k?'on':''}" aria-pressed="${(S.tex||'curve')===k}">${n}</button>`).join('')}</div></div>
+  </div></details>
+  <details class="card sx" id="sec-saldo" data-sx="saldo" ${sxOpen.has("saldo")?"open":""}><summary><h2>Saldo e obiettivo</h2><small>${f0(S.saldo)}${S.goal?` · obiettivo ${f0(S.goal)}`:""}</small></summary><div class="sxb">
     <div class="f"><label for="saldo">Saldo iniziale disponibile</label><input id="saldo" type="number" step="0.01" inputmode="decimal" value="${S.saldo}"></div>
     <div class="f"><label for="goal">Obiettivo di risparmio del mese</label><input id="goal" type="number" step="1" min="0" inputmode="decimal" placeholder="Es. 200" value="${S.goal||''}"></div>
     <div class="kpis"><div class="kpi"><span>Entrate previste</span><b>${f0(budE())}</b></div><div class="kpi"><span>Budget spese</span><b>${f0(budS())}</b></div><div class="kpi m"><span>Margine</span><b>${f0(budE()-budS())}</b></div></div>
     ${S.goal>0&&budE()-budS()<S.goal?`<p class="sub" style="color:var(--red)">Con questi budget l'obiettivo non è raggiungibile: il margine tra entrate previste e spese è di ${f0(budE()-budS())}, ${f0(S.goal-(budE()-budS()))} in meno dell'obiettivo.</p>`:`<p class="sub">Il margine è quanto resta tra entrate previste e budget spese.</p>`}
-  </section>
-  <section class="card g-budget"><h2>Categorie e budget</h2><p class="sub">Aggiungi le tue categorie e indica quanto prevedi di spendere e incassare ogni mese.</p>
+  </div></details>
+  <details class="card sx g-budget" id="sec-categorie" data-sx="categorie" ${sxOpen.has("categorie")?"open":""}><summary><h2>Categorie e budget</h2><small>${S.cats.length} categorie</small></summary><div class="sxb"><p class="sub">Aggiungi le tue categorie e indica quanto prevedi di spendere e incassare ogni mese.</p>
     <div class="f" style="margin-top:14px"><label for="nc">Nuova categoria</label><div class="addc"><input id="nc" placeholder="Nome categoria"><select id="nt" aria-label="Tipo"><option value="S">Spesa</option><option value="E">Entrata</option></select><button type="button" class="btn p" id="addc">Aggiungi</button></div></div>
     ${acc('S','Spese',budS())}${acc('E','Entrate',budE())}
     <h3>Metodi di pagamento</h3><p style="margin:0">${S.methods.map(esc).join(' · ')}</p>
-  </section>
-  <section class="card"><h2>Pagamenti Apple Pay</h2>
+  </div></details>
+  <details class="card sx" id="sec-applepay" data-sx="applepay" ${sxOpen.has("applepay")?"open":""}><summary><h2>Pagamenti Apple Pay</h2><small>Importa da file</small></summary><div class="sxb">
     <p class="sub">Con un'automazione di Comandi ogni pagamento fatto con Apple Pay viene scritto in un file sul telefono. Da qui lo importi: i pagamenti già importati vengono saltati.</p>
     <div class="acts" style="justify-content:flex-start"><button type="button" class="btn p" id="ipay2">Importa pagamenti</button></div>
     <details class="acc"><summary>Come preparare l'automazione</summary><ol class="howto">
@@ -231,18 +226,18 @@ function vSet(){
       <li>Aggiungi l'azione <b>Aggiungi al file di testo</b>: testo = quello sopra, file = <code>pagamenti.txt</code>. Il file finisce nella cartella <b>Comandi</b> di iCloud Drive.</li>
       <li>Paga qualcosa, poi qui tocca <b>Importa pagamenti</b> e scegli <b>pagamenti.txt</b>.</li>
     </ol><p class="sub">Il file non va mai svuotato: l'app ricorda quali righe ha già importato. Se preferisci, puoi scrivere le righe anche a mano: <code>2026-12-05;35,00;Esselunga;Visa</code>.</p></details>
-  </section>
-  <section class="card" id="sec-sicurezza"><h2>Sicurezza</h2><p class="sub">Il PIN e Face ID valgono per tutti i profili.</p>
+  </div></details>
+  <details class="card sx" id="sec-sicurezza" data-sx="sicurezza" ${sxOpen.has("sicurezza")?"open":""}><summary><h2>Sicurezza</h2><small>${pin?(bioRec()?"PIN e Face ID":"PIN attivo"):"Nessun PIN"}</small></summary><div class="sxb"><p class="sub">Il PIN e Face ID valgono per tutti i profili.</p>
     <button type="button" class="tog" id="pintog" role="switch" aria-checked="${pin}"><span><b>Richiedi PIN all'apertura</b><small>${pin?'Chiesto a ogni apertura e dopo 30 secondi fuori dall\'app':'Chiunque apra l\'app sul telefono sbloccato vede i tuoi dati'}</small></span><i></i></button>
     <button type="button" class="tog" id="biotog" role="switch" aria-checked="${pin&&!!bioRec()}" ${pin&&bioAvail?'':'disabled'} style="margin-top:10px"><span><b>Sblocca con Face ID</b><small>${!pin?'Attiva prima il PIN: resta come riserva se Face ID non ti riconosce':!bioAvail?bioWhy:bioRec()?'All\'apertura tocchi "Sblocca con Face ID"; il PIN resta come riserva':'Più veloce del PIN, che resta come riserva'}</small></span><i></i></button>
     ${pin?'<p style="margin:8px 0 0"><button type="button" class="btn" id="pinchg">Cambia PIN</button></p>':''}
-  </section>
-  <section class="card" id="sec-backup"><h2>Backup</h2>
+  </div></details>
+  <details class="card sx" id="sec-backup" data-sx="backup" ${sxOpen.has("backup")?"open":""}><summary><h2>Backup</h2><small>Tutti i profili</small></summary><div class="sxb">
     <p class="sub">I dati restano solo su questo dispositivo. Fai un backup ogni tanto e salvalo su File o iCloud: con una password il file è cifrato. Il backup contiene tutti i profili.</p>
     <div class="f" style="margin-top:12px"><label for="pw">Password del backup (consigliata)</label><input id="pw" type="password" autocomplete="new-password" placeholder="Almeno 8 caratteri"></div>
     <div class="acts" style="justify-content:flex-start"><button type="button" class="btn p" id="exp">Esporta backup</button><button type="button" class="btn" id="imp">Importa backup</button><input id="impf" type="file" accept=".json,application/json" hidden></div>
     <h3>Cancella</h3><p class="sub">Vale solo per il profilo ${esc(prof().name||'Personale')}.</p><div class="acts" style="justify-content:flex-start;margin:0"><button type="button" class="btn r" id="wipe">Cancella i movimenti</button><button type="button" class="btn r" id="reset">Azzera il profilo</button></div>
-  </section></div><p class="ver">Gruzzolo · versione ${APPV}</p>`;
+  </div></details></div><p class="ver">Gruzzolo · versione ${APPV}</p>`;
 }
 
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -303,7 +298,7 @@ function render(anim,dir){
   const v=$('#view');
   v.innerHTML=(view==='home'?(hm==='mese'?welcome()+recCard()+vMese():vAnno()):view==='movimenti'?vMov():view==='obiettivi'?vGoals():vSet());
   if(view==='obiettivi')goalLayout();
-  if(goSec){const e=$('#sec-'+goSec);goSec=null;if(e)setTimeout(()=>e.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}),60)}
+  if(goSec){sxOpen.add(goSec);const e0=$('#sec-'+goSec);if(e0)e0.open=true;const e=e0;goSec=null;if(e)setTimeout(()=>e.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}),60)}
   if(gAnim){const a=gAnim;gAnim=null;setTimeout(()=>goalAnim(a.id,a.k),anim?450:60)}
   v.classList.remove('anim','slide-l','slide-r');
   if(anim&&!RM){void v.offsetWidth;v.classList.add('anim');if(dir)v.classList.add('slide-'+dir);clearTimeout(animT);animT=setTimeout(()=>v.classList.remove('anim','slide-l','slide-r'),1100);countUp()}
@@ -599,7 +594,7 @@ $('#view').addEventListener('click',e=>{
   if(b.id==='ipay2')pickPayFile();
   if(b.id==='wipe'){const old=S.tx;S.tx=[];save();render();toast('Movimenti cancellati',()=>{S.tx=old;save();render()})}
 });
-$('#view').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('[data-acc]');if(d)accOpen[d.dataset.acc]=d.open},true);
+$('#view').addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.sx){t.open?sxOpen.add(t.dataset.sx):sxOpen.delete(t.dataset.sx);return}const d=t.closest&&t.closest('[data-acc]');if(d)accOpen[d.dataset.acc]=d.open},true);
 $('#view').addEventListener('input',e=>{
   if(e.target.id==='q'){q=e.target.value;const p=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)}
 });

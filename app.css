@@ -474,3 +474,65 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 .gcard,.gadd,.pmain,.pnew,.plinks button{font:inherit;color:inherit}.gadd,.pnew{color:var(--mute)}
 @media(max-width:899px){.hctl{flex:1 1 100%;justify-content:space-between;flex-wrap:nowrap}.hctl .nav b{min-width:6.6em}.hctl .seg[hidden]+.nav{margin-left:auto;margin-right:auto}}
 @media(max-width:899px){.hctl .nav{gap:4px}.hctl .nav b{min-width:0;white-space:nowrap;font-size:14.5px;padding:0 4px}.hctl .nav .ib{width:38px;height:38px}}
+/* impostazioni compatte */
+.set{gap:12px}
+.set .card{padding:14px 16px;border-radius:18px}
+.set .card>h2{font-size:17px;margin:0 0 4px}
+.set h3{font-size:13px;margin:14px 0 6px;letter-spacing:.02em}
+.set .sub{font-size:13px}
+.set .f{margin-top:10px}.set .f label{font-size:13px}
+.set input,.set select{min-height:38px;padding:6px 10px;font-size:15px;border-radius:10px}
+.set .btn{min-height:38px;padding:7px 14px;font-size:15px;border-radius:11px}
+.set .tog{min-height:46px;padding:6px 0}.set .tog b{font-size:15px}.set .tog small{font-size:12.5px}
+.set .tog i{width:46px;height:28px}.set .tog i::after{width:22px;height:22px}.set .tog[aria-checked=true] i::after{transform:translateX(18px)}
+.set .kpis{gap:8px;margin:10px 0}.set .kpi{padding:10px 12px;border-radius:12px}.set .kpi span{font-size:12.5px}.set .kpi b{font-size:19px}
+.set .acc{border-radius:12px;margin-top:8px}.set .acc summary{min-height:46px;padding:10px 12px}.set .acc summary span{font-size:15px}.set .acc summary small{font-size:12.5px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.srow:first-of-type{border-top:0}
+.srow>span{font-size:15px;font-weight:500}
+.sw.mini{display:flex;gap:8px}
+.sw.mini button{padding:3px}
+.sw.mini i{width:26px;height:26px}
+.sw.mini button.on i{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.seg.sm{padding:2px;border-radius:10px}.seg.sm button{min-height:30px;padding:4px 10px;font-size:13.5px;border-radius:8px}
+/* sezioni a tendina, ancora più compatte */
+.set{gap:8px}
+.set .card.sx{padding:0;border-radius:16px}
+.sx>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;cursor:pointer}
+.sx>summary::-webkit-details-marker{display:none}
+.sx>summary h2{font-size:15.5px;margin:0!important;font-weight:600}
+.sx>summary small{margin-left:auto;color:var(--mute);font-size:12.5px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.sx>summary::after{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .2s;margin-left:2px}
+.sx[open]>summary::after{transform:rotate(45deg)}
+.sxb{padding:0 14px 12px}
+.sx[open]>summary{border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);margin-bottom:6px}
+.set .sub{font-size:12.5px;margin:4px 0}
+.set .f{margin-top:8px}.set .f label{font-size:12.5px}
+.set input,.set select{min-height:34px;padding:5px 10px;font-size:14.5px}
+.set .btn{min-height:34px;padding:6px 12px;font-size:14px}
+.set .tog{min-height:42px}.set .tog b{font-size:14.5px}.set .tog small{font-size:12px}
+.set .kpi{padding:8px 10px}.set .kpi b{font-size:17px}
+.set h3{font-size:12.5px;margin:10px 0 4px}
+.srow{min-height:42px}.srow>span{font-size:14.5px}
+.set .acc summary{min-height:42px}.set .acc summary span{font-size:14.5px}
+.set .howto{font-size:13.5px}
+@media(min-width:900px){.set{grid-template-rows:none}.set .g-budget{grid-column:auto;grid-row:auto}}
+/* ---------- tema Personale chiaro: vetro chiaro con texture ---------- */
+.lt{--bg:#f5f7f6}
+.lt body{background:#f5f7f6}
+.lt .hero,.lt .card,.lt .kpi,.lt .gcard{position:relative;border:1px solid rgba(20,40,30,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(20,40,30,.05),0 10px 26px rgba(20,40,30,.07)}
+.lt .hero,.lt .kpi.m{background:var(--texl) center/cover no-repeat,radial-gradient(75% 70% at 50% 50%,color-mix(in srgb,var(--mint) 48%,#fff),color-mix(in srgb,var(--mint) 20%,#fff) 70%,color-mix(in srgb,var(--mint) 12%,#fff));color:#0b0c0b;overflow:hidden}
+.lt .hero::before,.lt .card::before,.lt .kpi::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0) 40%)}
+.lt .hero>*,.lt .card>*,.lt .kpi>*{position:relative}
+.lt .card,.lt .kpi{background:var(--texl) center/cover no-repeat,radial-gradient(80% 80% at 50% 50%,color-mix(in srgb,var(--mint) 14%,#fff),#fff)}
+.lt .figs{border-top-color:rgba(0,0,0,.08)}
+.lt .figs div b{color:color-mix(in srgb,var(--soft) 80%,#000)}
+.lt .gcard{background:#fff}
+.lt .gfoot{color:#1b1f1d}
+.lt .tabs{background:rgba(255,255,255,.75);border-color:rgba(20,40,30,.08);box-shadow:inset 0 1px 0 #fff,0 10px 28px rgba(20,40,30,.12)}
+.lt .top::before{background:color-mix(in srgb,#f5f7f6 80%,transparent)}
+.lt .sheet{background:#fbfcfb}
+.lt .pcard,.lt .plinks{background:#fff}
+.lt .pcard.on{background:color-mix(in srgb,var(--mint) 35%,#fff)}
+.lt .set input,.lt .set select{background:#fff}
+.lt .figs div b{color:color-mix(in srgb,var(--soft) 35%,#0b2a1b)}
