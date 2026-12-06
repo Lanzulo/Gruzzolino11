@@ -20,6 +20,7 @@ App per il budget personale e familiare, pensata per iPhone. È una web app (PWA
 - **Obiettivi:** ogni obiettivo ha nome, cifra, scadenza facoltativa, foto o icona. I soldi possono andare su un **conto separato** (ogni versamento esce dal saldo, ma non è una spesa) o restare **accantonati** sul conto principale (riducono quanto si può spendere nel mese). Le card sono grandi finché entrano nello schermo, poi due per riga. Al 50% e al 100% c'è una piccola animazione dentro la card.
 - **Profili:** il tasto in basso a destra apre i profili. Ognuno ha nome, foto, titolo della Home e dati propri. Da lì si aprono anche Impostazioni, Sicurezza e Backup.
 - **Aggiunta veloce:**
+  - *Tasto +:* su telefono apre un pannello con le azioni rapide del profilo: Spesa, Entrata, Scrivi veloce, Obiettivo, Apple Pay e le Frequenti nel profilo personale; Spesa comune, Spesa da restituire, Obiettivo, Salda, Invia e Ricevi modifiche nel profilo Casa; Nuova fattura, Spesa di lavoro e Versamento F24 nel profilo Pro. Si chiude con ×, toccando fuori o con Esc. Con "Riduci movimento" attivo non ci sono animazioni.
   - *Scrivi veloce:* frasi come `35 benzina ieri`, `12,50 pizza contanti` o `+200 rimborso` compilano il movimento da sole.
   - *Frequenti:* scorciatoie con le spese ripetute più spesso.
   - *Ricorrenti:* stipendio, affitto e abbonamenti vengono riproposti ogni mese, da confermare con un tocco.
@@ -31,6 +32,13 @@ App per il budget personale e familiare, pensata per iPhone. È una web app (PWA
   - *Scadenze:* saldo e acconti dell'imposta e dei contributi INPS (gestione separata, oppure artigiani e commercianti con rate fisse e riduzione del 35%), stimati con il metodo storico. Ogni importo si può correggere; segnare un F24 come pagato lo toglie dal salvadanaio. Con il regime ordinario si accantona una percentuale scelta e si registrano i versamenti.
   - I valori fiscali predefiniti sono di riferimento e vanno verificati con il commercialista.
   - Stili Damasco, Oro e Titanio; nel tema chiaro Diamante, Oro chiaro e Titanio chiaro. Il colore principale si sceglie tra sei proposte o con la ruota dei colori.
+- **Profilo Casa (condiviso):** budget comune per due persone, creato da Profili → Nuovo profilo.
+  - *Invito:* la prima volta l'altra persona inquadra un QR con la Fotocamera e si unisce con il codice. Il codice contiene la chiave della Casa e non passa da nessun server.
+  - *Sincronizzazione:* "Invia modifiche" crea un file cifrato con AES-GCM e la chiave della Casa, da condividere con il foglio di condivisione; "Ricevi modifiche" lo apre. Spese, versamenti e saldi dei due telefoni si sommano; le eliminazioni passano all'altro telefono. Se tutti e due cambiano lo stesso valore della stessa voce, l'app mostra le due versioni ("La mia" e "La sua").
+  - *Quote:* una spesa senza spunta l'ha pagata per intero chi l'ha inserita. Con la spunta "Da restituire" si divide con le quote predefinite, modificabili nella singola spesa. "Tra voi due" mostra chi deve quanto e il tasto Salda registra il rimborso anche nel profilo personale collegato.
+  - *Altro:* una spesa del profilo personale può comparire anche in Casa; ricorrenti condivisi, anche a turno; obiettivi comuni con i versamenti di ciascuno; cronologia delle modifiche e riepilogo del mese.
+  - Ogni persona sceglie il proprio colore; il colore dell'altra persona si può cambiare solo sul proprio telefono. Stili Ceramica e Aurora, in versione chiara e scura.
+- **Guida:** istruzioni d'uso dentro l'app, da Profili → Guida o dal fondo delle Impostazioni; la sezione del profilo in uso si apre da sola.
 - **Impostazioni:** 5 colori più un colore a scelta, tema chiaro, scuro o automatico, texture dei riquadri, saldo iniziale, obiettivo di risparmio, categorie con budget mensili, metodi di pagamento, PIN, Face ID e backup.
 
 ## Importazione Apple Pay
@@ -68,7 +76,7 @@ Non serve nessuna compilazione né dipendenza: sono file statici.
 Tutto è salvato nel `localStorage` del browser, sotto queste chiavi:
 
 - `budget-familiare-v1`: movimenti, categorie, obiettivi e impostazioni del primo profilo.
-- `gruzzolo-p-…`: i dati di ogni altro profilo (per un profilo Pro: fatture, clienti, spese, versamenti e impostazioni fiscali).
+- `gruzzolo-p-…`: i dati di ogni altro profilo (per un profilo Pro: fatture, clienti, spese, versamenti e impostazioni fiscali; per un profilo Casa anche le persone, la chiave della Casa e lo stato della sincronizzazione).
 - `gruzzolo-profili`: elenco dei profili con nome, foto, titolo della Home, tipo e profilo collegato.
 - `budget-familiare-pin`: impronta del PIN (PBKDF2 con sale), non il PIN in chiaro.
 - `budget-familiare-faceid`: identificativo della passkey per Face ID (nessun dato biometrico).
