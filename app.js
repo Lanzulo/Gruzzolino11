@@ -1,7 +1,7 @@
 
 {
 const K='budget-familiare-v1';
-const APPV='2.2.0';
+const APPV='2.3.0';
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),TY=now.getFullYear(),TM=now.getMonth(),TD=now.getDate();
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -29,17 +29,27 @@ const r2=n=>Math.round(n*100)/100;
 const PSET={regime:'forf',coef:78,aliq:15,inps:'gs',gs:26.07,minimale:18555,fixArt:4460.64,fixCom:4549.70,rateArt:24,rateCom:24.48,rid35:false,acc1:50,ordPct:30,saldoTasse:0,prevImp:'',prevAccImp:0,prevInps:'',prevAccInps:0};
 const proBlank=link=>({type:'pro',link,since:TODAY,tx:[],cats:[],methods:[],goals:[],set:{...PSET},ptheme:'carbonio',clients:[],invoices:[],expenses:[],payments:[],dueOv:{},pinAsked:true});
 function proFix(s){for(const k of['clients','invoices','expenses','payments','goals'])if(!Array.isArray(s[k]))s[k]=[];s.set={...PSET,...(s.set||{})};if(!s.dueOv)s.dueOv={};if(!s.ptheme)s.ptheme='carbonio';if(!s.since)s.since=TODAY;return s}
-const PTH={carbonio:{n:'Carbonio',nl:'Diamante',acc:['#3d4656','#e6e8eb'],bg:['#f1f3f6','#050505'],ink:['#1a1f27','#eef0f2'],mute:['#5d6573','#a3a7ad'],line:['#dde2e9','#1f1f1f'],panel:['#ffffff','#0e0e0e'],track:['#e3e7ed','#1c1c1c']},
-  oro:{n:'Oro',nl:'Oro chiaro',acc:['#8a6418','#e2bd62'],bg:['#f6f2e9','#0b0906'],ink:['#2a2418','#f3ede0'],mute:['#6e6a62','#b3a993'],line:['#e4e0d6','#2a2418'],panel:['#fffdf8','#14100a'],track:['#ebe7de','#2a2216']},
-  titanio:{n:'Titanio',nl:'Titanio chiaro',acc:['#4a525c','#c9d1d9'],bg:['#eef0f2','#101214'],ink:['#1d2126','#eef1f4'],mute:['#5f666e','#a2a9b1'],line:['#dde1e5','#262a2f'],panel:['#ffffff','#171a1d'],track:['#e2e6ea','#262a2f']}};
-function applyPro(st){const T=PTH[S.ptheme]||PTH.carbonio,L=(a)=>`light-dark(${a[0]},${a[1]})`,a=T.acc;
+const PTH={carbonio:{n:'Damasco',nl:'Diamante',acc:['#a99bff','#a99bff'],bg:['#f1f3f6','#050505'],ink:['#1a1f27','#eef0f2'],mute:['#5d6573','#a3a7ad'],line:['#dde2e9','#1f1f1f'],panel:['#ffffff','#0e0e0e'],track:['#e3e7ed','#1c1c1c']},
+  oro:{n:'Oro',nl:'Oro chiaro',acc:['#e2bd62','#e2bd62'],bg:['#f6f2e9','#0b0906'],ink:['#2a2418','#f3ede0'],mute:['#6e6a62','#b3a993'],line:['#e4e0d6','#2a2418'],panel:['#fffdf8','#14100a'],track:['#ebe7de','#2a2216']},
+  titanio:{n:'Titanio',nl:'Titanio chiaro',acc:['#c9d1d9','#c9d1d9'],bg:['#eef0f2','#101214'],ink:['#1d2126','#eef1f4'],mute:['#5f666e','#a2a9b1'],line:['#dde1e5','#262a2f'],panel:['#ffffff','#171a1d'],track:['#e2e6ea','#262a2f']}};
+/* colori del tema a scelta: 6 pronti più quello personalizzato */
+const PACC=[['Viola','#a99bff'],['Azzurro','#7cc4ff'],['Petrolio','#4fc1b0'],['Oro','#e2bd62'],['Rame','#e08a5a'],['Argento','#c9d1d9']];
+const accName=c=>(PACC.find(x=>x[1]===c)||['Personalizzato'])[0];
+const isDark=()=>document.documentElement.classList.contains('dk');
+const ptName=k=>{const t=PTH[k]||PTH.carbonio;return isDark()?t.n:t.nl};
+const pAcc=()=>S.pacc||(PTH[S.ptheme]||PTH.carbonio).acc[1];
+function applyPro(st){const T=PTH[S.ptheme]||PTH.carbonio,L=(a)=>`light-dark(${a[0]},${a[1]})`,c=pAcc(),cl=`color-mix(in srgb,${c} 58%,#000)`;
   document.documentElement.dataset.pt=S.ptheme;
   st.setProperty('--tex','none');st.setProperty('--texl','none');
   for(const k of['bg','ink','mute','line','panel','track'])st.setProperty('--'+k,L(T[k]));
-  st.setProperty('--mint',`light-dark(color-mix(in srgb,${a[0]} 16%,#fff),color-mix(in srgb,${a[1]} 18%,#000))`);
-  st.setProperty('--mink',`light-dark(${T.ink[0]},${a[1]})`);st.setProperty('--bar',L(a));st.setProperty('--inc',L(a));
-  st.setProperty('--soft',`light-dark(color-mix(in srgb,${a[0]} 55%,#fff),color-mix(in srgb,${a[1]} 60%,#000))`);
-  st.setProperty('--diam',diamond())}
+  st.setProperty('--mint',`light-dark(color-mix(in srgb,${c} 14%,#fff),color-mix(in srgb,${c} 16%,#000))`);
+  st.setProperty('--mink',`light-dark(${T.ink[0]},${c})`);st.setProperty('--bar',`light-dark(${cl},${c})`);st.setProperty('--inc',`light-dark(${cl},${c})`);
+  st.setProperty('--soft',`light-dark(color-mix(in srgb,${c} 45%,#fff),color-mix(in srgb,${c} 55%,#000))`);
+  st.setProperty('--diam',diamond());st.setProperty('--dms',damasco())}
+/* Damasco: venature dell'acciaio damasco, righe chiare sottili e ondulate */
+let DMS='';
+function damasco(){if(DMS)return DMS;const t=Array.from({length:32},(_,i)=>i%3===2?1:0).join(' ');
+  return DMS=`url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='420' height='380' preserveAspectRatio='xMidYMid slice'><filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.008 .02' numOctaves='2' seed='7'/><feComponentTransfer><feFuncR type='table' tableValues='${t}'/></feComponentTransfer><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 0 0 0 0'/></filter><rect width='100%' height='100%' filter='url(#f)' opacity='.085'/></svg>`)}")`}
 /* Diamante: taglio a brillante, sfaccettature argento con qualche riflesso iridescente */
 let DIAM='';
 function diamond(){if(DIAM)return DIAM;let sd=21;const R=()=>(sd=(sd*16807)%2147483647)/2147483647,W=360,H=340;let b='';
@@ -101,7 +111,7 @@ function pUnpay(inv){withLinked(s=>{s.tx=s.tx.filter(x=>x.id!==inv.txId);s.gir=(
 
 /* ---------- pagine ---------- */
 let pft='todo';
-const PTP={panoramica:'Panoramica',fatture:'Fatture',scadenze:'Scadenze',impostazioni:'Impostazioni'};
+const PTP={panoramica:'Home',fatture:'Fatture',scadenze:'Scadenze',impostazioni:'Impostazioni'};
 function vPano(){const box=pBox(),D=pDueList(),open=D.filter(i=>!i.paid),lim=addD(TODAY,366),soon=open.filter(i=>i.d<=lim),need=soon.reduce((t,i)=>t+i.amt,0),cov=need?Math.max(0,box)/need:1;
   const nx=open[0],nxl=nx?open.filter(i=>i.d===nx.d):[],y=String(TY),paid=S.invoices.filter(i=>i.paidOn&&i.paidOn.startsWith(y)),inc=paid.reduce((t,i)=>t+i.amount,0),tax=paid.reduce((t,i)=>t+(i.split?i.split.imp+i.split.inps:0),0);
   const todo=S.invoices.filter(i=>!i.paidOn),todoA=todo.reduce((t,i)=>t+i.amount,0),late=todo.filter(i=>i.due&&i.due<TODAY).length,forf=S.set.regime==='forf',iss=pToIssue();
@@ -149,10 +159,11 @@ function vSetPro(){const s=S.set,T=PTH[S.ptheme]||PTH.carbonio,md=S.mode||'auto'
   const seg=(k,opts)=>`<div class="seg sm">${opts.map(([v,n])=>`<button type="button" data-psb="${k}" data-v="${v}" class="${String(s[k])===String(v)?'on':''}">${n}</button>`).join('')}</div>`;
   const py=pYear(TY-1);
   return `<div class="set">
-  ${sx('aspetto','Aspetto',`${T.n} · ${{auto:'Auto',light:'Chiaro',dark:'Scuro'}[md]}`,`
-    <div class="srow"><span>Stile</span><div class="seg sm">${Object.entries(PTH).map(([k,t])=>`<button type="button" data-pt="${k}" class="${S.ptheme===k?'on':''}">${t.n}</button>`).join('')}</div></div>
+  ${sx('aspetto','Aspetto',`${ptName(S.ptheme)} · ${accName(pAcc())} · ${{auto:'Auto',light:'Chiaro',dark:'Scuro'}[md]}`,`
+    <div class="srow"><span>Stile</span><div class="seg sm">${Object.keys(PTH).map(k=>`<button type="button" data-pt="${k}" class="${S.ptheme===k?'on':''}">${ptName(k)}</button>`).join('')}</div></div>
+    <div class="srow"><span>Colore</span><div class="sw mini">${PACC.map(([n,c])=>`<button type="button" data-pacc="${c}" class="${pAcc()===c?'on':''}" aria-label="${n}"><i style="background:${c}"></i></button>`).join('')}<label class="cpk${PACC.some(x=>x[1]===pAcc())?'':' on'}" aria-label="Colore personalizzato"><i${PACC.some(x=>x[1]===pAcc())?'':` style="background:${esc(pAcc())}"`}></i><input type="color" id="pcol" value="${esc(pAcc())}"></label></div></div>
     <div class="srow"><span>Tema</span><div class="seg sm">${[['auto','Auto'],['light','Chiaro'],['dark','Scuro']].map(([k,n])=>`<button type="button" data-md="${k}" class="${md===k?'on':''}">${n}</button>`).join('')}</div></div>
-    <p class="sub" style="margin:4px 0 0">Nel tema chiaro diventano ${Object.values(PTH).map(t=>t.nl).join(', ')}.</p>`)}
+    <p class="sub" style="margin:4px 0 0">${isDark()?`Nel tema chiaro diventano ${Object.values(PTH).map(t=>t.nl).join(', ')}.`:`Nel tema scuro diventano ${Object.values(PTH).map(t=>t.n).join(', ')}.`} Il colore cambia le cifre principali, le barre e i tasti attivi.</p>`)}
   ${sx('regime','Regime fiscale',s.regime==='forf'?`Forfettario ${s.aliq}% · ${s.inps==='gs'?'gestione separata':s.inps==='art'?'artigiani':'commercianti'}`:`Ordinario · ${s.ordPct}%`,`
     <p class="sub">Valori di riferimento, da verificare con il commercialista.</p>
     <div class="srow"><span>Regime</span>${seg('regime',[['forf','Forfettario'],['ord','Ordinario']])}</div>
@@ -292,12 +303,14 @@ function proClick(e){const b=e.target.closest('button');if(!b)return false;const
   if(d.iss||d.isk){const o=pToIssue()[+(d.iss||d.isk)];if(!o)return true;const pl=o.c.last;o.c.last=o.ym;
     if(d.isk){save();render();toast('Saltata',()=>{o.c.last=pl;save();render()});return true}
     const inv={id:'i'+Date.now(),num:nextNum(),client:o.c.name,date:TODAY,amount:o.c.amount,due:addD(TODAY,30),note:''};S.invoices.push(inv);save();render();toast(`Fattura ${inv.num} emessa`,()=>{S.invoices=S.invoices.filter(z=>z!==inv);o.c.last=pl;save();render()});return true}
-  if(d.pt){S.ptheme=d.pt;applyTheme();save();render();return true}
+  if(d.pt){S.ptheme=d.pt;S.pacc=null;applyTheme();save();render();return true}
+  if(d.pacc){S.pacc=d.pacc;applyTheme();save();render();return true}
   if(d.psb){const k=d.psb;let v=d.v;if(k==='aliq')v=+v;if(k==='rid35')v=v==='true';S.set[k]=v;save();render();return true}
   if(b.id==='pwipe'){proWipe(false);return true}
   if(b.id==='preset'){proWipe(true);return true}
   return false}
-function proChange(el){if(el.dataset.ps){const k=el.dataset.ps,v=el.value.trim();S.set[k]=(k==='prevImp'||k==='prevInps')&&v===''?'':Math.max(0,parseFloat(v)||0);save();render();return true}
+function proChange(el){if(el.id==='pcol'){S.pacc=el.value;applyTheme();save();render();return true}
+  if(el.dataset.ps){const k=el.dataset.ps,v=el.value.trim();S.set[k]=(k==='prevImp'||k==='prevInps')&&v===''?'':Math.max(0,parseFloat(v)||0);save();render();return true}
   if(el.id==='plink'){S.link=el.value;const m=prof();m.link=el.value;saveMeta();save();render();toast(`Collegato a ${(plink()||{}).name||'Personale'}`,null);return true}
   return false}
 /* profili: elenco in PM, dati di ogni profilo nella sua chiave (il primo resta in K) */
@@ -311,10 +324,14 @@ const saveMeta=()=>{try{localStorage.setItem(PM,JSON.stringify(META));return tru
 function loadS(id){let s;try{s=JSON.parse(localStorage.getItem(pkey(id)))}catch(e){}if(!s||!Array.isArray(s.tx)||s.sample)s=blank();if(!Array.isArray(s.goals))s.goals=[];if(!s.tex)s.tex='curve';if(s.type==='pro')proFix(s);return s}
 let S=loadS(META.active);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-function applyTheme(){const t=THEMES.find(x=>x[0]===S.theme)||THEMES[0],r=document.documentElement,st=r.style;r.classList.toggle('pro',isPro());if(isPro())return applyPro(st);delete r.dataset.pt;for(const k of['--bg','--ink','--mute','--line','--panel','--track','--diam'])st.removeProperty(k);st.setProperty('--tex',S.tex==='none'?'none':texture(S.tex,t[2],1));st.setProperty('--texl',S.tex==='none'?'none':texture(S.tex,t[4],0));st.setProperty('--mint',`light-dark(${t[2]},${t[3]})`);st.setProperty('--mink',`light-dark(#0b0c0b,${t[2]})`);st.setProperty('--bar',`light-dark(${t[4]},${t[2]})`);st.setProperty('--soft',`light-dark(color-mix(in srgb,${t[4]} 40%,${t[2]}),${t[4]})`);st.setProperty('--inc',`light-dark(${t[2]},${t[4]})`)}
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+const mixHex=(a,b,w)=>{const A=hx(a),B=hx(b);return toHex(A.map((v,i)=>v*w+B[i]*(1-w)))};
+/* tema personale: uno dei 5 colori o un colore scelto con la ruota */
+function themeT(){if(S.theme==='custom'&&/^#[0-9a-f]{6}$/i.test(S.tcol||''))return['custom','Personalizzato',mixHex(S.tcol,'#ffffff',.38),mixHex(S.tcol,'#000000',.24),mixHex(S.tcol,'#000000',.62)];return THEMES.find(x=>x[0]===S.theme)||THEMES[0]}
+function applyTheme(){const t=themeT(),r=document.documentElement,st=r.style;r.classList.toggle('pro',isPro());if(isPro())return applyPro(st);delete r.dataset.pt;for(const k of['--bg','--ink','--mute','--line','--panel','--track','--diam','--dms'])st.removeProperty(k);st.setProperty('--tex',S.tex==='none'?'none':texture(S.tex,t[2],1));st.setProperty('--texl',S.tex==='none'?'none':texture(S.tex,t[4],0));st.setProperty('--mint',`light-dark(${t[2]},${t[3]})`);st.setProperty('--mink',`light-dark(#0b0c0b,${t[2]})`);st.setProperty('--bar',`light-dark(${t[4]},${t[2]})`);st.setProperty('--soft',`light-dark(color-mix(in srgb,${t[4]} 40%,${t[2]}),${t[4]})`);st.setProperty('--inc',`light-dark(${t[2]},${t[4]})`)}
 const DQ=matchMedia('(prefers-color-scheme: dark)');
 function applyMode(){const m=S.mode||'auto',r=document.documentElement,dk=m==='dark'||(m==='auto'&&DQ.matches);r.dataset.mode=m;r.classList.toggle('dk',dk);r.classList.toggle('lt',!dk)}
-DQ.addEventListener&&DQ.addEventListener('change',applyMode);
+DQ.addEventListener&&DQ.addEventListener('change',()=>{applyMode();if(view==='impostazioni')render()});
 
 /* texture del tema personale: curve di livello o mosaico, generate qui (niente immagini esterne) */
 const TXC={};
@@ -494,8 +511,8 @@ function vSet(){
   const pin=!!pinRec(),th=S.theme||'menta',md=S.mode||'auto';
   const acc=(t,label,tot)=>`<details class="acc" data-acc="${t}" ${accOpen[t]?'open':''}><summary><span>${label}</span><small>${S.cats.filter(c=>c.t===t).length} categorie · ${f0(tot)} al mese</small></summary>${tb(t)}</details>`;
   return `<div class="set">
-  <details class="card sx" id="sec-aspetto" data-sx="aspetto" ${sxOpen.has("aspetto")?"open":""}><summary><h2>Aspetto</h2><small>${(THEMES.find(t=>t[0]===th)||THEMES[0])[1]} · ${{auto:"Auto",light:"Chiaro",dark:"Scuro"}[md]}</small></summary><div class="sxb">
-    <div class="srow"><span>Colore</span><div class="sw mini" id="sw">${THEMES.map(([k,n,l])=>`<button type="button" data-th="${k}" class="${th===k?'on':''}" aria-pressed="${th===k}" aria-label="${n}"><i style="background:${l}"></i></button>`).join('')}</div></div>
+  <details class="card sx" id="sec-aspetto" data-sx="aspetto" ${sxOpen.has("aspetto")?"open":""}><summary><h2>Aspetto</h2><small>${themeT()[1]} · ${{auto:"Auto",light:"Chiaro",dark:"Scuro"}[md]}</small></summary><div class="sxb">
+    <div class="srow"><span>Colore</span><div class="sw mini" id="sw">${THEMES.map(([k,n,l])=>`<button type="button" data-th="${k}" class="${th===k?'on':''}" aria-pressed="${th===k}" aria-label="${n}"><i style="background:${l}"></i></button>`).join('')}<label class="cpk${th==='custom'?' on':''}" aria-label="Colore personalizzato"><i${th==='custom'&&S.tcol?` style="background:${esc(S.tcol)}"`:''}></i><input type="color" id="tcol" value="${esc(S.tcol||'#7cc4ff')}"></label></div></div>
     <div class="srow"><span>Tema</span><div class="seg sm" id="md">${[['auto','Auto'],['light','Chiaro'],['dark','Scuro']].map(([k,n])=>`<button type="button" data-md="${k}" class="${md===k?'on':''}" aria-pressed="${md===k}">${n}</button>`).join('')}</div></div>
     <div class="srow"><span>Texture</span><div class="seg sm" id="tx">${[['curve','Curve'],['mosaico','Mosaico'],['none','Nessuna']].map(([k,n])=>`<button type="button" data-tex="${k}" class="${(S.tex||'curve')===k?'on':''}" aria-pressed="${(S.tex||'curve')===k}">${n}</button>`).join('')}</div></div>
   </div></details>
@@ -889,6 +906,7 @@ $('#view').addEventListener('input',e=>{
 $('#view').addEventListener('change',e=>{
   const el=e.target;
   if(isPro()&&proChange(el))return;
+  if(el.id==='tcol'){S.theme='custom';S.tcol=el.value;applyTheme();save();render();return}
   if(el.id==='impf'&&el.files[0]){importBackup(el.files[0]);el.value=''}
   if(el.dataset.b){const c=S.cats.find(k=>k.id===el.dataset.b);c.budget=Math.max(0,parseFloat(el.value)||0);save();render()}
   if(el.id==='saldo'){S.saldo=parseFloat(el.value)||0;save();render()}
