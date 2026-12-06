@@ -24,6 +24,13 @@ App per il budget personale e familiare, pensata per iPhone. È una web app (PWA
   - *Frequenti:* scorciatoie con le spese ripetute più spesso.
   - *Ricorrenti:* stipendio, affitto e abbonamenti vengono riproposti ogni mese, da confermare con un tocco.
   - *Apple Pay:* importazione dei pagamenti da un file scritto da un'automazione di Comandi (vedi sotto).
+- **Profilo Pro (partita IVA):** si crea da Profili → Nuovo profilo ed è collegato a un profilo personale.
+  - *Panoramica:* salvadanaio delle tasse con la copertura delle prossime scadenze, prossima scadenza, incassato e da incassare dell'anno, soglia degli 85.000 € del forfettario, fatture ricorrenti da emettere, obiettivi.
+  - *Fatture:* numero, cliente, data, importo e scadenza di pagamento; clienti con fattura ricorrente (ogni 1, 2, 3, 6 o 12 mesi). All'incasso l'importo viene diviso in imposta, contributi e netto: l'importo lordo entra nel profilo personale come entrata (categoria Lavoro) e la parte per le tasse esce dal saldo come giroconto verso il conto tasse, senza contare come spesa.
+  - *Spese di lavoro:* entrano nel profilo personale nella categoria Lavoro e contano nel budget.
+  - *Scadenze:* saldo e acconti dell'imposta e dei contributi INPS (gestione separata, oppure artigiani e commercianti con rate fisse e riduzione del 35%), stimati con il metodo storico. Ogni importo si può correggere; segnare un F24 come pagato lo toglie dal salvadanaio. Con il regime ordinario si accantona una percentuale scelta e si registrano i versamenti.
+  - I valori fiscali predefiniti sono di riferimento e vanno verificati con il commercialista.
+  - Stili Carbonio, Oro e Titanio; nel tema chiaro Diamante, Oro chiaro e Titanio chiaro.
 - **Impostazioni:** 5 colori, tema chiaro, scuro o automatico, texture dei riquadri, saldo iniziale, obiettivo di risparmio, categorie con budget mensili, metodi di pagamento, PIN, Face ID e backup.
 
 ## Importazione Apple Pay
@@ -61,8 +68,8 @@ Non serve nessuna compilazione né dipendenza: sono file statici.
 Tutto è salvato nel `localStorage` del browser, sotto queste chiavi:
 
 - `budget-familiare-v1`: movimenti, categorie, obiettivi e impostazioni del primo profilo.
-- `gruzzolo-p-…`: gli stessi dati per ogni altro profilo.
-- `gruzzolo-profili`: elenco dei profili con nome, foto e titolo della Home.
+- `gruzzolo-p-…`: i dati di ogni altro profilo (per un profilo Pro: fatture, clienti, spese, versamenti e impostazioni fiscali).
+- `gruzzolo-profili`: elenco dei profili con nome, foto, titolo della Home, tipo e profilo collegato.
 - `budget-familiare-pin`: impronta del PIN (PBKDF2 con sale), non il PIN in chiaro.
 - `budget-familiare-faceid`: identificativo della passkey per Face ID (nessun dato biometrico).
 
