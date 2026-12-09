@@ -12,8 +12,8 @@ App per il budget personale e familiare, pensata per iPhone. È una web app (PWA
 
 ## Funzioni
 
-- **Home**, con l'interruttore Mese | Anno:
-  - *Mese:* quanto si può ancora spendere, saldo, entrate e spese, obiettivo di risparmio, grafico del saldo giorno per giorno con la previsione di fine mese, budget per categoria.
+- **Home**: il periodo si sceglie toccando il mese in alto (mese o anno); l'occhio nasconde gli importi, e in Sicurezza si può farli partire nascosti.
+  - *Mese:* quanto si può ancora spendere, saldo, entrate e spese, obiettivo di risparmio, grafico del saldo (giorno per giorno con la previsione di fine mese, oppure a fine mese per l'anno o da sempre), budget per categoria apribile.
   - *Anno:* riepilogo mese per mese e divisione delle spese per categoria.
   - Il titolo in alto è "Ciao, [nome]"; si cambia tenendolo premuto.
 - **Movimenti:** elenco con ricerca e filtri; un movimento si elimina scorrendolo verso sinistra.
@@ -25,19 +25,21 @@ App per il budget personale e familiare, pensata per iPhone. È una web app (PWA
   - *Frequenti:* scorciatoie con le spese ripetute più spesso.
   - *Ricorrenti:* stipendio, affitto e abbonamenti vengono riproposti ogni mese, da confermare con un tocco.
   - *Apple Pay:* importazione dei pagamenti da un file scritto da un'automazione di Comandi (vedi sotto).
+- **Liste della spesa:** in tutti i profili, dal tasto + (Lista) o dalla card Liste in Home. Ogni lista ha una categoria; le voci si scrivono come `2 latte`, con suggerimenti dalle voci usate più spesso, e quelle prese scendono in fondo. "Pagato" registra la spesa (in Casa una spesa comune, nel Pro una spesa di lavoro) con le voci prese nella nota. Con Apple Pay l'importo è facoltativo: la spesa resta "in attesa" e all'importazione si unisce al pagamento corrispondente; dopo 7 giorni la Home lo ricorda. All'importazione i probabili doppioni restano senza spunta. In Casa le liste si scambiano con il file cifrato: le aggiunte si sommano, spunte e cancellazioni hanno la meglio.
 - **Profilo Pro (partita IVA):** si crea da Profili → Nuovo profilo ed è collegato a un profilo personale.
   - *Home:* salvadanaio delle tasse con la copertura delle prossime scadenze, prossima scadenza, incassato e da incassare dell'anno, soglia degli 85.000 € del forfettario, fatture ricorrenti da emettere, obiettivi.
   - *Fatture:* numero, cliente, data, importo e scadenza di pagamento; clienti con fattura ricorrente (ogni 1, 2, 3, 6 o 12 mesi). All'incasso l'importo viene diviso in imposta, contributi e netto: l'importo lordo entra nel profilo personale come entrata (categoria Lavoro) e la parte per le tasse esce dal saldo come giroconto verso il conto tasse, senza contare come spesa.
+  - *Clienti e giornate:* ogni cliente ha il suo modo di pagamento (mensile su un numero di giornate, mensile fisso, a giornata, a ore o a lavoro) e la cifra può essere "tutto compreso" oppure con rivalsa INPS 4% e marca da bollo aggiunte. Per i clienti a giornate c'è un calendario del mese: ogni giorno si segna lavorato, mezza giornata o non lavorato; i festivi nazionali (Pasquetta compresa) sono già segnati come pagati, altri si aggiungono con il flag Festivo, e i giorni nel weekend possono essere pagati in più. "Prepara fattura" crea la fattura del mese con totale, compenso, rivalsa e bollo, arrotondando solo alla fine; le tasse si stimano senza il bollo.
   - *Spese di lavoro:* entrano nel profilo personale nella categoria Lavoro e contano nel budget.
   - *Scadenze:* saldo e acconti dell'imposta e dei contributi INPS (gestione separata, oppure artigiani e commercianti con rate fisse e riduzione del 35%), stimati con il metodo storico. Ogni importo si può correggere; segnare un F24 come pagato lo toglie dal salvadanaio. Con il regime ordinario si accantona una percentuale scelta e si registrano i versamenti.
   - I valori fiscali predefiniti sono di riferimento e vanno verificati con il commercialista.
-  - Stili Damasco, Oro e Titanio; nel tema chiaro Diamante, Oro chiaro e Titanio chiaro. Il colore principale si sceglie tra sei proposte o con la ruota dei colori.
+  - Stili Damasco (Diamante nel tema chiaro), Oro e Titanio. Il colore principale si sceglie tra sei proposte o con la ruota dei colori.
 - **Profilo Casa (condiviso):** budget comune per due persone, creato da Profili → Nuovo profilo.
   - *Invito:* la prima volta l'altra persona inquadra un QR con la Fotocamera e si unisce con il codice. Il codice contiene la chiave della Casa e non passa da nessun server.
   - *Sincronizzazione:* "Invia modifiche" crea un file cifrato con AES-GCM e la chiave della Casa, da condividere con il foglio di condivisione; "Ricevi modifiche" lo apre. Spese, versamenti e saldi dei due telefoni si sommano; le eliminazioni passano all'altro telefono. Se tutti e due cambiano lo stesso valore della stessa voce, l'app mostra le due versioni ("La mia" e "La sua").
   - *Quote:* una spesa senza spunta l'ha pagata per intero chi l'ha inserita. Con la spunta "Da restituire" si divide con le quote predefinite, modificabili nella singola spesa. "Tra voi due" mostra chi deve quanto e il tasto Salda registra il rimborso anche nel profilo personale collegato.
   - *Altro:* una spesa del profilo personale può comparire anche in Casa; ricorrenti condivisi, anche a turno; obiettivi comuni con i versamenti di ciascuno; cronologia delle modifiche e riepilogo del mese.
-  - Ogni persona sceglie il proprio colore; il colore dell'altra persona si può cambiare solo sul proprio telefono. Stili Ceramica e Aurora, in versione chiara e scura.
+  - Ogni persona sceglie il proprio colore; il colore dell'altra persona si può cambiare solo sul proprio telefono. Stili Aurora, Ceramica e Ardesia, in versione chiara e scura.
 - **Guida:** istruzioni d'uso dentro l'app, da Profili → Guida o dal fondo delle Impostazioni; la sezione del profilo in uso si apre da sola.
 - **Impostazioni:** 5 colori più un colore a scelta, tema chiaro, scuro o automatico, texture dei riquadri, saldo iniziale, obiettivo di risparmio, categorie con budget mensili, metodi di pagamento, PIN, Face ID e backup.
 
@@ -45,14 +47,16 @@ App per il budget personale e familiare, pensata per iPhone. È una web app (PWA
 
 Richiede iOS 17 o successivo. Nell'app **Comandi** si crea un'automazione:
 
-1. **Automazione → + → Transazione**, con le carte desiderate, tutti gli esercenti ed **Esegui immediatamente**.
-2. Azione **Testo** con le variabili separate da punto e virgola: `Data corrente;Importo;Esercente;Carta o pass`. La data è nel formato ISO 8601, con l'ora.
+1. **Automazione → + → Wallet**, con le carte desiderate, tutti gli esercenti ed **Esegui immediatamente**; poi **Avanti** e **Crea nuovo comando rapido**.
+2. Azione **Testo** con le variabili separate da punto e virgola: `Data attuale;Importo;Esercente;Carta o biglietto`. Importo, Esercente e Carta o biglietto si scelgono da **Input comando rapido**.
 3. Azione **Aggiungi al file di testo** con file `pagamenti.txt`, che viene creato nella cartella Comandi di iCloud Drive.
 
-Il file si importa da **Profilo → Impostazioni → Pagamenti Apple Pay → Importa pagamenti**. Ogni riga è un pagamento, per esempio:
+L'automazione parte con i pagamenti fatti avvicinando l'iPhone al POS (non con Apple Watch, carta fisica o acquisti online).
+
+Il file si importa da **Profilo → Impostazioni → Pagamenti Apple Pay → Importa pagamenti**, oppure dal riquadro che compare in Home quando sono passati alcuni giorni dall'ultima importazione. La prima volta il file va cercato (schermata Recenti o ricerca "pagamenti"). Ogni riga è un pagamento, per esempio:
 
 ```
-2026-12-05T18:40:00+01:00;35,00;ENI Station;Visa
+05/12/2026;35,00;Supermercato;Visa
 ```
 
 Le righe già importate vengono riconosciute e saltate, quindi il file non va svuotato. Prima dell'importazione si può controllare la categoria di ogni pagamento.
