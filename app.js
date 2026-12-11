@@ -1,7 +1,7 @@
 
 {
 const K='budget-familiare-v1';
-const APPV='3.3.0';
+const APPV='3.3.1';
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),TY=now.getFullYear(),TM=now.getMonth(),TD=now.getDate();
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -20,7 +20,7 @@ const CATS=[['casa','Casa e affitto/mutuo','S',0],['spesa','Spesa/Alimentari','S
 const THEMES=[['menta','Menta','#b8f5d0','#123726','#17915a'],['cielo','Cielo','#bfe0ff','#0f2b45','#2a74c9'],['pesca','Pesca','#ffd2b5','#44220d','#d9622a'],['lavanda','Lavanda','#ddd3ff','#251b4b','#6a52d4'],['limone','Limone','#f4e98a','#373210','#a88a00']];
 const METHODS=['Carta di debito','Bonifico','Contanti','PayPal/Wallet','Altro'];
 
-const blank=()=>({saldo:0,goal:0,cats:CATS.map(c=>({...c})),methods:[...METHODS],tx:[],goals:[],tex:'curve'});
+const blank=()=>({saldo:0,goal:0,cats:CATS.map(c=>({...c})),methods:[...METHODS],tx:[],goals:[],tex:'foglie'});
 /* ---------- Gruzzolo Pro: profilo partita IVA collegato a un profilo personale ----------
    Le funzioni usano S, META, render… definiti più sotto. */
 const CARD='<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="pc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset=".55" stop-color="#121212"/><stop offset="1" stop-color="#050505"/></linearGradient><linearGradient id="pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset="1" stop-color="#1a1a1a"/></linearGradient></defs><g transform="rotate(-10 30 32)"><rect x="5" y="15" width="48" height="32" rx="6" fill="url(#pc)" stroke="#3a3a3a"/><rect x="5" y="22" width="48" height="5" fill="#000" opacity=".5"/><rect x="11" y="31" width="9" height="7" rx="1.8" fill="url(#pk)"/><path d="M11 42h14M28 42h8" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/></g><circle cx="49" cy="45" r="11" fill="url(#pk)" stroke="#000" stroke-opacity=".4"/><circle cx="49" cy="45" r="7" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1.4"/></svg>';
@@ -48,38 +48,47 @@ function applyPro(st){const T=PTH[S.ptheme]||PTH.carbonio,L=(a)=>`light-dark(${a
   st.setProperty('--soft',`light-dark(color-mix(in srgb,${c} 45%,#fff),color-mix(in srgb,${c} 55%,#000))`);
   st.setProperty('--diam',diamond());st.setProperty('--dmsc',damasco(c));st.setProperty('--tiw',tib(255,.05));st.setProperty('--tib',tib(60,.05));st.setProperty('--guw',guill(255,.045));st.setProperty('--gub',guill(120,.07))}
 
-/* Titanio: righe orizzontali appena mosse, con la grana in una fascia sì e una no */
+/* Texture Pro (3.3.1): disegnate per ripetersi senza giunte (bordi che combaciano, grana "stitch").
+   L'Oro invece è una tela lunga che il riquadro taglia alla sua altezza, con una sfumatura in fondo. */
+const svgU=(W,H,defs,body)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}' viewBox='0 0 ${W} ${H}'><defs>${defs}</defs>${body}</svg>`)}")`;
+const grainF=(id,seed,[r,g,b],a,f=1.6)=>`<filter id='${id}' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='2' seed='${seed}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 ${a} -${(a*.42).toFixed(3)}'/></filter>`;
+/* Titanio: righe orizzontali appena mosse, grana in una fascia sì e una no. Riquadro 600x420 */
 const TIB={};
-function tib(v,op){const k=v+'-'+op;if(TIB[k])return TIB[k];const dk=v>128,Y=[],W=600,Hh=420;
-  const line=(y,n)=>{let p='';for(let x=0;x<=W;x+=10){const yy=y+.8*Math.sin(x*.02+n*1.7)+.5*Math.sin(x*.057-n);p+=(x?'L':'M')+x+' '+yy.toFixed(2)}return p};
-  for(let y=0,n=0;y<=Hh+8;y+=6,n++)Y.push([y,n]);
-  const d=Y.map(([y,n])=>line(y,n)).join('');
-  let bands='';for(let i=0;i+1<Y.length;i+=2){const [y1,n1]=Y[i],[y2,n2]=Y[i+1];let back='';for(let x=W;x>=0;x-=10){const yy=y2+.8*Math.sin(x*.02+n2*1.7)+.5*Math.sin(x*.057-n2);back+='L'+x+' '+yy.toFixed(2)}bands+=line(y1,n1)+back+'Z'}
-  const gc=dk?'.85 .92 1':'.12 .16 .22',[gr,gg,gb]=gc.split(' '),ga=dk?.22:.18;
-  const defs=`<filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${gr}  0 0 0 0 ${gg}  0 0 0 0 ${gb}  0 0 0 ${ga} -${(ga*.42).toFixed(3)}'/></filter><mask id='m'><path d='${bands}' fill='white'/></mask>`;
-  return TIB[k]=`url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${Hh}' viewBox='0 0 ${W} ${Hh}' preserveAspectRatio='xMidYMid slice'><defs>${defs}</defs><rect width='${W}' height='${Hh}' filter='url(#g)' mask='url(#m)'/><path d='${d}' fill='none' stroke='rgb(${v},${v},${v})' stroke-opacity='${op*2.2}' stroke-width='.5'/></svg>`)}")`}
-/* Oro guilloché: linee concentriche ondulate sottilissime, come il quadrante di un orologio */
+function tib(v,op){const k=v+'-'+op;if(TIB[k])return TIB[k];const W=600,H=420,sp=6,N=H/sp,dk=v>128,P=Math.PI*2;
+  const yy=(x,n)=>n*sp+.8*Math.sin(P*(2*x/W+19*n/N))+.5*Math.sin(P*(5*x/W-11*n/N));
+  const line=n=>{let p='';for(let x=0;x<=W;x+=10)p+=(x?'L':'M')+x+' '+yy(x,n).toFixed(2);return p};
+  let d='',bands='';for(let n=-1;n<N+2;n++)d+=line(n);
+  for(let n=-2;n<N+2;n+=2){let back='';for(let x=W;x>=0;x-=10)back+='L'+x+' '+yy(x,n+1).toFixed(2);bands+=line(n)+back+'Z'}
+  return TIB[k]=svgU(W,H,grainF('g',4,dk?[.85,.92,1]:[.12,.16,.22],dk?.22:.18)+`<mask id='m'><path d='${bands}' fill='white'/></mask>`,
+    `<rect width='${W}' height='${H}' filter='url(#g)' mask='url(#m)'/><path d='${d}' fill='none' stroke='rgb(${v},${v},${v})' stroke-opacity='${op*2.2}' stroke-width='.5'/>`)}
+/* Oro guilloché: cerchi ondulati con il centro molto a sinistra, così le linee scendono quasi dritte.
+   Tela 600x2200, si vede a 471 px di larghezza e non si ripete; negli ultimi 600 px sfuma */
 const GUI={};
-function guill(v,op){const k=v+'-'+op;if(GUI[k])return GUI[k];const cx=-40,cy=-60,dk=v>128,R=[];
-  const ring=r=>{let p='';for(let i=0;i<=240;i++){const a=i/240*Math.PI*2,rr=r+6*Math.sin(a*9+r*.035)+2.5*Math.sin(a*23-r*.02);p+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1)}return p+'Z'};
-  for(let r=40;r<900;r+=8)R.push(ring(r));
-  const d=R.join(''),bands=R.filter((_,n)=>n%2===0).map((x,n)=>x+(R[2*n+1]||'')).join('');
-  const gc=dk?'1 .93 .78':'.35 .27 .1',[gr,gg,gb]=gc.split(' '),ga=dk?.22:.18;
-  const grain=`<filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${gr}  0 0 0 0 ${gg}  0 0 0 0 ${gb}  0 0 0 ${ga} -${(ga*.42).toFixed(3)}'/></filter><mask id='m'><path d='${bands}' fill='white' fill-rule='evenodd'/></mask>`;
-  return GUI[k]=`url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='420' viewBox='0 0 600 420' preserveAspectRatio='xMidYMid slice'><defs>${grain}</defs><rect width='600' height='420' filter='url(#g)' mask='url(#m)'/><path d='${d}' fill='none' stroke='rgb(${v},${v},${v})' stroke-opacity='${op*2.2}' stroke-width='.6'/></svg>`)}")`}
-/* Damasco: venature dell'acciaio damasco nel colore del tema, con la grana in una fascia sì e una no */
+function guill(v,op){const k=v+'-'+op;if(GUI[k])return GUI[k];const W=600,H=2200,cx=-2500,cy=1100,dk=v>128;
+  const ring=r=>{const a0=-Math.asin(Math.min(1,(cy+20)/r)),a1=Math.asin(Math.min(1,(H-cy+20)/r)),N=220;let p='';
+    for(let i=0;i<=N;i++){const a=a0+(a1-a0)*i/N,s=a*r,rr=r+6*Math.sin(s/33.4+r*.035)+2.5*Math.sin(s/13-r*.02);p+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1)}return p};
+  const rmax=Math.hypot(W-cx,Math.max(cy,H-cy))+30;let d='',bands='';
+  for(let r=-cx-30,n=0;r<rmax;r+=8,n++){d+=ring(r);if(n%2===0)bands+=ring(r+4)}
+  const fade=`<linearGradient id='fg' x1='0' y1='0' x2='0' y2='1'><stop offset='${((H-600)/H).toFixed(3)}' stop-color='white'/><stop offset='1' stop-color='white' stop-opacity='0'/></linearGradient><mask id='fm'><rect width='${W}' height='${H}' fill='url(#fg)'/></mask>`;
+  return GUI[k]=svgU(W,H,grainF('g',9,dk?[1,.93,.78]:[.35,.27,.1],dk?.22:.18)+fade+`<mask id='m'><path d='${bands}' fill='none' stroke='white' stroke-width='8'/></mask>`,
+    `<g mask='url(#fm)'><rect width='${W}' height='${H}' filter='url(#g)' mask='url(#m)'/><path d='${d}' fill='none' stroke='rgb(${v},${v},${v})' stroke-opacity='${op*2.2}' stroke-width='.6'/></g>`)}
+/* Damasco: venature dell'acciaio damasco nel colore del tema, grana in una fascia sì e una no. Riquadro 520x460 */
 const DMS={};
 function damasco(col='#ffffff'){if(DMS[col])return DMS[col];const [cr,cg,cb]=hx(col).map(x=>(x/255).toFixed(3));const N=60,t=Array.from({length:N},(_,i)=>i%5===4?1:0).join(' '),bd=Array.from({length:N},(_,i)=>Math.floor(i/5)%2).join(' '),vo=col==="#ffffff"?.1:.13,ga=.34;
-  return DMS[col]=`url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='420' height='380' preserveAspectRatio='xMidYMid slice'><filter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.008 .02' numOctaves='3' seed='7' result='t'/><feComponentTransfer in='t' result='v'><feFuncR type='table' tableValues='${t}'/></feComponentTransfer><feColorMatrix in='v' values='0 0 0 0 ${cr}  0 0 0 0 ${cg}  0 0 0 0 ${cb}  ${vo} 0 0 0 0' result='vein'/><feComponentTransfer in='t' result='b'><feFuncR type='discrete' tableValues='${bd}'/></feComponentTransfer><feColorMatrix in='b' values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0' result='bm'/><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='9' stitchTiles='stitch' result='n'/><feColorMatrix in='n' values='0 0 0 0 ${cr}  0 0 0 0 ${cg}  0 0 0 0 ${cb}  0 0 0 ${ga} -${(ga*.42).toFixed(3)}' result='g'/><feComposite in='g' in2='bm' operator='in' result='gb'/><feMerge><feMergeNode in='gb'/><feMergeNode in='vein'/></feMerge></filter><rect width='100%' height='100%' filter='url(#f)'/></svg>`)}")`}
-/* Diamante: taglio a brillante, sfaccettature argento con qualche riflesso iridescente */
+  return DMS[col]=svgU(520,460,`<filter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.008 .02' numOctaves='3' seed='7' stitchTiles='stitch' result='t'/><feComponentTransfer in='t' result='v'><feFuncR type='table' tableValues='${t}'/></feComponentTransfer><feColorMatrix in='v' values='0 0 0 0 ${cr}  0 0 0 0 ${cg}  0 0 0 0 ${cb}  ${vo} 0 0 0 0' result='vein'/><feComponentTransfer in='t' result='b'><feFuncR type='discrete' tableValues='${bd}'/></feComponentTransfer><feColorMatrix in='b' values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0' result='bm'/><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='9' stitchTiles='stitch' result='n'/><feColorMatrix in='n' values='0 0 0 0 ${cr}  0 0 0 0 ${cg}  0 0 0 0 ${cb}  0 0 0 ${ga} -${(ga*.42).toFixed(3)}' result='g'/><feComposite in='g' in2='bm' operator='in' result='gb'/><feMerge><feMergeNode in='gb'/><feMergeNode in='vein'/></feMerge></filter>`,
+    `<rect width='520' height='460' filter='url(#f)'/>`)}
+/* Diamante: sfaccettature argento su una maglia che si ripete, qualche riflesso iridescente. Riquadro 480x480 */
 let DIAM='';
-function diamond(){if(DIAM)return DIAM;let sd=21;const R=()=>(sd=(sd*16807)%2147483647)/2147483647,W=360,H=340;let b='';
-  for(const[cx,cy,R0]of[[90,70,230],[300,260,240]]){const n=16;for(let k=0;k<n;k++){const a1=2*Math.PI*k/n,a2=2*Math.PI*(k+1)/n,P=(r,a)=>`${(cx+r*Math.cos(a)).toFixed(1)} ${(cy+r*Math.sin(a)).toFixed(1)}`;
-    for(const[r1,r2]of[[0,60],[60,140],[140,R0]]){const d=r1?`M${P(r1,a1)} L${P(r2,a1)} L${P(r2,a2)} L${P(r1,a2)} Z`:`M${cx} ${cy} L${P(r2,a1)} L${P(r2,a2)} Z`,v=R();
-      const col=v<.07?['%23ffd9f0','%23d9f4ff','%23fff3c9','%23dcffe9'][Math.floor(R()*4)]:v<.55?'%23ffffff':'%2390a0b4',op=col==='%2390a0b4'?.03+R()*.06:.05+R()*.17;
-      b+=`<path d='${d}' fill='${col}' fill-opacity='${op.toFixed(3)}' stroke='%23ffffff' stroke-opacity='.35' stroke-width='.5'/>`}}}
-  for(let i=0;i<14;i++)b+=`<circle cx='${(R()*W).toFixed(0)}' cy='${(R()*H).toFixed(0)}' r='${(.6+R()*.8).toFixed(1)}' fill='white' fill-opacity='.9'/>`;
-  return DIAM=`url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}' viewBox='0 0 ${W} ${H}' preserveAspectRatio='xMidYMid slice'>${b}</svg>")`}
+function diamond(){if(DIAM)return DIAM;let sd=21;const R=()=>(sd=(sd*16807)%2147483647)/2147483647,T=480,n=6,c=T/n,J=[];
+  for(let i=0;i<n;i++){J[i]=[];for(let j=0;j<n;j++)J[i][j]=[(R()-.5)*.64*c,(R()-.5)*.64*c]}
+  const P=(i,j)=>{const [dx,dy]=J[(i%n+n)%n][(j%n+n)%n];return[i*c+dx,j*c+dy]},tri=[];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const q=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)],m=[(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4];
+    for(let e=0;e<4;e++){const v=R(),col=v<.07?['#ffd9f0','#d9f4ff','#fff3c9','#dcffe9'][Math.floor(R()*4)]:v<.55?'#ffffff':'#90a0b4',op=col==='#90a0b4'?.03+R()*.06:.05+R()*.17;tri.push([q[e],q[(e+1)%4],m,col,op])}}
+  let b='';for(const ox of[-T,0,T])for(const oy of[-T,0,T])for(const[p,q,m,col,op]of tri){const X=[p[0]+ox,q[0]+ox,m[0]+ox],Y=[p[1]+oy,q[1]+oy,m[1]+oy];
+    if(Math.max(...X)<0||Math.min(...X)>T||Math.max(...Y)<0||Math.min(...Y)>T)continue;
+    b+=`<path d='M${X[0].toFixed(1)} ${Y[0].toFixed(1)}L${X[1].toFixed(1)} ${Y[1].toFixed(1)}L${X[2].toFixed(1)} ${Y[2].toFixed(1)}Z' fill='${col}' fill-opacity='${op.toFixed(3)}' stroke='#ffffff' stroke-opacity='.35' stroke-width='.5'/>`}
+  for(let i=0;i<18;i++)b+=`<circle cx='${(R()*T).toFixed(0)}' cy='${(R()*T).toFixed(0)}' r='${(.6+R()*.8).toFixed(1)}' fill='white' fill-opacity='.9'/>`;
+  return DIAM=svgU(T,T,'',b)}
 
 /* ---------- profilo personale collegato ---------- */
 const plink=(s=S)=>META.list.find(p=>p.id===s.link&&!p.type);
@@ -482,6 +491,14 @@ function applyCasa(st){const r=document.documentElement,ct=CTH[S.ctheme]?S.cthem
     :{bg:['#f6f5fb','#0b0b10'],ink:['#1d1d2b','#eef0f6'],mute:['#646478','#a4a6b8'],line:['#e4e3ef','#24242e'],panel:['#ffffff','#13131a'],track:['#e9e8f2','#22222c'],bar:['#5b57a6','#c9c6ff'],soft:['#b9b6e6','#4a4880'],mint:['#e8e6fb','#1d1c2e'],mink:['#1d1d2b','#eef0f6']};
   for(const[k,v]of Object.entries(V))st.setProperty('--'+k,`light-dark(${v[0]},${v[1]})`);
   st.setProperty('--inc','var(--bar)');
+  /* Ceramica e Ardesia prendono i colori scelti: barre, riflessi e un velo sullo sfondo */
+  if(ct!=='aurora'){st.setProperty('--bar','light-dark(color-mix(in srgb,var(--ca) 72%,#000),color-mix(in srgb,var(--ca) 80%,#fff))');
+    st.setProperty('--soft','color-mix(in srgb,var(--ca) 45%,light-dark(#fff,#000))');
+    st.setProperty('--bg',`light-dark(color-mix(in srgb,var(--ca) 12%,${V.bg[0]}),color-mix(in srgb,var(--ca) 10%,${V.bg[1]}))`);
+    st.setProperty('--panel',`light-dark(color-mix(in srgb,var(--ca) 8%,${V.panel[0]}),color-mix(in srgb,var(--ca) 9%,${V.panel[1]}))`);
+    st.setProperty('--mint','color-mix(in srgb,var(--ca) 20%,light-dark(#fff,#000))');
+    st.setProperty('--ink',ct==='ardesia'?'light-dark(#1c232b,#e6ebf1)':'light-dark(color-mix(in srgb,var(--ca) 25%,#1d1a18),#ece8e4)');
+    st.setProperty('--mute','light-dark(color-mix(in srgb,var(--ca) 25%,#6e6862),#a8a29c)')}
   st.setProperty('--tex',ct==='aurora'?waves(1):'none');st.setProperty('--texl',ct==='aurora'?waves(0):'none')}
 /* tiene aggiornati nome e colori della Casa nella lista profili */
 function casaMeta(){const p=prof();if(!p||p.type!=='casa')return;p.cols=[pCol(meP()),pCol(otP())];p.with=otP().none?'':otP().name;p.link=S.link;saveMeta()}
@@ -750,39 +767,52 @@ if(!META.list.some(p=>p.id===META.active))META.active=META.list[0].id;
 const pkey=id=>id==='p1'?K:'gruzzolo-p-'+id;
 const prof=()=>META.list.find(p=>p.id===META.active);
 const saveMeta=()=>{try{localStorage.setItem(PM,JSON.stringify(META));return true}catch(e){toast('Memoria del telefono piena: usa foto più piccole o meno foto',null);return false}};
-function loadS(id){let s;try{s=JSON.parse(localStorage.getItem(pkey(id)))}catch(e){}if(!s||!Array.isArray(s.tx)||s.sample)s=blank();if(!Array.isArray(s.goals))s.goals=[];if(!s.tex)s.tex='curve';if(s.type==='pro')proFix(s);if(s.type==='casa')casaFix(s);return s}
+function loadS(id){let s;try{s=JSON.parse(localStorage.getItem(pkey(id)))}catch(e){}if(!s||!Array.isArray(s.tx)||s.sample)s=blank();if(!Array.isArray(s.goals))s.goals=[];if(!s.tex||s.tex==='curve')s.tex='foglie';if(s.type==='pro')proFix(s);if(s.type==='casa')casaFix(s);return s}
 let S=loadS(META.active);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
 const mixHex=(a,b,w)=>{const A=hx(a),B=hx(b);return toHex(A.map((v,i)=>v*w+B[i]*(1-w)))};
 /* tema personale: uno dei 5 colori o un colore scelto con la ruota */
 function themeT(){if(S.theme==='custom'&&/^#[0-9a-f]{6}$/i.test(S.tcol||''))return['custom','Personalizzato',mixHex(S.tcol,'#ffffff',.38),mixHex(S.tcol,'#000000',.24),mixHex(S.tcol,'#000000',.62)];return THEMES.find(x=>x[0]===S.theme)||THEMES[0]}
-function applyTheme(){const t=themeT(),r=document.documentElement,st=r.style;r.classList.toggle('pro',isPro());r.classList.toggle('casa',isCasa());st.removeProperty('--spe');if(isPro()){delete r.dataset.ct;return applyPro(st)}delete r.dataset.pt;if(isCasa())return applyCasa(st);delete r.dataset.ct;for(const k of['--bg','--ink','--mute','--line','--panel','--track','--diam','--dms','--ca','--cb'])st.removeProperty(k);st.setProperty('--tex',S.tex==='none'?'none':texture(S.tex,t[2],1));st.setProperty('--texl',S.tex==='none'?'none':texture(S.tex,t[4],0));st.setProperty('--mint',`light-dark(${t[2]},${t[3]})`);st.setProperty('--mink',`light-dark(#0b0c0b,${t[2]})`);st.setProperty('--bar',`light-dark(${t[4]},${t[2]})`);st.setProperty('--soft',`light-dark(color-mix(in srgb,${t[4]} 40%,${t[2]}),${t[4]})`);st.setProperty('--inc',`light-dark(color-mix(in srgb,${t[2]} 35%,${t[4]}),${t[4]})`);if(t[0]==='pesca')st.setProperty('--spe','light-dark(#a8392f,#e0675a)');else st.removeProperty('--spe')}
+function applyTheme(){const t=themeT(),r=document.documentElement,st=r.style;r.classList.toggle('pro',isPro());r.classList.toggle('casa',isCasa());st.removeProperty('--spe');if(isPro()){delete r.dataset.ct;return applyPro(st)}delete r.dataset.pt;if(isCasa())return applyCasa(st);delete r.dataset.ct;for(const k of['--bg','--ink','--mute','--line','--panel','--track','--diam','--dms','--ca','--cb'])st.removeProperty(k);st.setProperty('--tex',S.tex==='none'?'none':texture(S.tex,t[2],1));st.setProperty('--texl',S.tex==='none'?'none':texture(S.tex,t[4],0));st.setProperty('--tsz',TSZ[S.tex]||'240px 240px');st.setProperty('--mint',`light-dark(${t[2]},${t[3]})`);st.setProperty('--mink',`light-dark(#0b0c0b,${t[2]})`);st.setProperty('--bar',`light-dark(${t[4]},${t[2]})`);st.setProperty('--soft',`light-dark(color-mix(in srgb,${t[4]} 40%,${t[2]}),${t[4]})`);st.setProperty('--inc',`light-dark(color-mix(in srgb,${t[2]} 35%,${t[4]}),${t[4]})`);if(t[0]==='pesca')st.setProperty('--spe','light-dark(#a8392f,#e0675a)');else st.removeProperty('--spe')}
 const DQ=matchMedia('(prefers-color-scheme: dark)');
 function applyMode(){const m=S.mode||'auto',r=document.documentElement,dk=m==='dark'||(m==='auto'&&DQ.matches);r.dataset.mode=m;r.classList.toggle('dk',dk);r.classList.toggle('lt',!dk)}
 DQ.addEventListener&&DQ.addEventListener('change',()=>{applyMode();if(view==='impostazioni')render()});
 
-/* texture del tema personale: curve di livello o mosaico, generate qui (niente immagini esterne) */
-const TXC={};
-function texture(kind,col,ink){const k=kind+col+ink,G=ink?'1':'0',GA=ink?'.55 -.12':'.75 -.16',GB=ink?'.6 -.14':'.8 -.18',OP=ink?'.36':'.6',SO=ink?'.035':'.07';if(TXC[k])return TXC[k];const W=360,H=340;let body='';
-  let seed=7;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  if(kind==='mosaico'){const c=34;for(let j=0;j<H;j+=c)for(let i=0;i<W;i+=c){const cx=i+c/2,cy=j+c/2,fade=Math.max(0,1-i/W*1.15);
-      for(const[a,b]of[[[i,j],[i+c,j]],[[i+c,j],[i+c,j+c]],[[i+c,j+c],[i,j+c]],[[i,j+c],[i,j]]]){const o=(.02+rand()*.12)*fade;if(o>.004)body+=`<path d='M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${cx} ${cy}Z' fill-opacity='${o.toFixed(3)}'/>`}}
-    body=`<defs><filter id='g' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${G}  0 0 0 0 ${G}  0 0 0 0 ${G}  0 0 0 ${GA}'/></filter><mask id='m'><g fill='white'>${body.replace(/fill-opacity='([\d.]+)'/g,(m,o)=>`fill-opacity='${Math.min(1,o*7).toFixed(2)}'`)}</g></mask></defs><rect width='100%' height='100%' filter='url(#g)' mask='url(#m)' opacity='.55'/><g fill='${col}' opacity='.45'>${body}</g>`}
-  else{const WV=[[.9,.021,-.012,1.3],[.7,-.018,.026,4.1],[.5,.03,.017,2.2],[.6,-.009,-.028,5.4],[.45,.025,-.03,.7],[.8,.012,.02,3.3],[.4,-.027,.008,1.9]];
-    const s=4,nx=W/s+1,ny=Math.ceil(H/s)+1,F=[];let lo=1e9,hi=-1e9;
-    for(let j=0;j<ny;j++){F[j]=[];for(let i=0;i<nx;i++){const X=i*s,Y=j*s;let v=0;for(const[a,fx,fy,ph]of WV)v+=a*Math.sin(fx*X+fy*Y+ph);F[j][i]=v;lo=Math.min(lo,v);hi=Math.max(hi,v)}}
-    for(let li=1;li<12;li++){const lv=lo+(hi-lo)*li/12,segs=[];
-      for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const v=[F[j][i],F[j][i+1],F[j+1][i+1],F[j+1][i]],p=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],pts=[];
-        for(let e=0;e<4;e++){const a=v[e],b=v[(e+1)%4];if((a<lv)!==(b<lv)){const t=(lv-a)/(b-a),A=p[e],B=p[(e+1)%4];pts.push([(A[0]+t*(B[0]-A[0]))*s,(A[1]+t*(B[1]-A[1]))*s])}}
-        if(pts.length===2)segs.push(pts);else if(pts.length===4)segs.push(pts.slice(0,2),pts.slice(2))}
-      const key=q=>q[0].toFixed(1)+','+q[1].toFixed(1),adj=new Map();segs.forEach((sg,n)=>{for(const q of sg){const kk=key(q);if(!adj.has(kk))adj.set(kk,[]);adj.get(kk).push(n)}});
-      const used=new Set(),dash=li%3===2?` stroke-dasharray='2 2.5'`:'';
-      for(let n=0;n<segs.length;n++){if(used.has(n))continue;used.add(n);const line=[...segs[n]];
-        for(const end of[1,0])for(;;){const q=key(end?line[line.length-1]:line[0]),nx2=(adj.get(q)||[]).find(m=>!used.has(m));if(nx2==null)break;used.add(nx2);const[a,b]=segs[nx2],o=key(a)===q?b:a;end?line.push(o):line.unshift(o)}
-        if(line.length>3)body+=`<polyline points='${line.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}'/>`}}
-    body=`<defs><filter id='b' x='-10%' y='-10%' width='120%' height='120%'><feGaussianBlur stdDeviation='5'/></filter><filter id='g' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${G}  0 0 0 0 ${G}  0 0 0 0 ${G}  0 0 0 ${GB}'/></filter><mask id='m'><g fill='none' stroke='white' stroke-width='9' filter='url(#b)'>${body}</g></mask></defs><rect width='100%' height='100%' filter='url(#g)' mask='url(#m)' opacity='${OP}'/><g fill='none' stroke='${col}' stroke-opacity='${SO}' stroke-width='14' filter='url(#b)'>${body}</g>`}
-  return TXC[k]=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}' viewBox='0 0 ${W} ${H}' preserveAspectRatio='xMidYMid slice'>${body}</svg>`)}")`}
+/* texture del tema personale (3.3.1): Mosaico, Foglie, Gocce. Riquadri che si ripetono senza giunte, generati qui */
+const TXC={},TSZ={mosaico:'476px 476px',foglie:'240px 240px',gocce:'480px 480px'};
+const hexMix=(a,b,p)=>toHex(hx(a).map((v,i)=>v*p+hx(b)[i]*(1-p)));
+function texture(kind,col,ink){const k=kind+col+ink;if(TXC[k])return TXC[k];let seed=7;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const g=(id,sd,a)=>{const v=ink?'1':'0';return`<filter id='${id}' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' seed='${sd}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${v}  0 0 0 0 ${v}  0 0 0 0 ${v}  0 0 0 ${(a*4).toFixed(2)} -${(a*1.75).toFixed(3)}'/></filter>`};
+  let T,defs='',body='';
+  if(kind==='mosaico'){const c=34,n=14,G=ink?'1':'0',GA=ink?'.55 -.12':'.75 -.16';T=c*n;let tri='',msk='';
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i*c,y=j*c,cx=x+c/2,cy=y+c/2;
+      for(const[a,b]of[[[x,y],[x+c,y]],[[x+c,y],[x+c,y+c]],[[x+c,y+c],[x,y+c]],[[x,y+c],[x,y]]]){const o=.02+rand()*.12,d=`M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${cx} ${cy}Z`;
+        tri+=`<path d='${d}' fill-opacity='${o.toFixed(3)}'/>`;msk+=`<path d='${d}' fill-opacity='${Math.min(1,o*7).toFixed(2)}'/>`}}
+    defs=`<filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${G}  0 0 0 0 ${G}  0 0 0 0 ${G}  0 0 0 ${GA}'/></filter><mask id='m'><g fill='white'>${msk}</g></mask>`;
+    body=`<rect width='${T}' height='${T}' filter='url(#g)' mask='url(#m)' opacity='.55'/><g fill='${col}' opacity='.45'>${tri}</g>`}
+  else if(kind==='gocce'){/* truchet a quarti di cerchio: gocce che si uniscono, grana in una goccia sì e una no */
+    const S=30,h=S/2,n=16,op=ink?.022:.025,top=ink?.07:.065;T=S*n;let d='',m='';
+    const q=(cx,cy,x1,y1,x2,y2,sw)=>`M${cx} ${cy}L${x1} ${y1}A${h} ${h} 0 0 ${sw} ${x2} ${y2}Z`;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=i*S,y=j*S,p=(i+j)%2;let disc,on;
+      if(rand()<.5){d+=`M${x+h} ${y}A${h} ${h} 0 0 1 ${x} ${y+h}M${x+S} ${y+h}A${h} ${h} 0 0 0 ${x+h} ${y+S}`;disc=q(x,y,x+h,y,x,y+h,1)+q(x+S,y+S,x+S,y+h,x+h,y+S,0);on=p===0}
+      else{d+=`M${x+h} ${y}A${h} ${h} 0 0 0 ${x+S} ${y+h}M${x} ${y+h}A${h} ${h} 0 0 1 ${x+h} ${y+S}`;disc=q(x+S,y,x+h,y,x+S,y+h,0)+q(x,y+S,x,y+h,x+h,y+S,1);on=p===1}
+      m+=on?`<path d='${disc}' fill='#fff'/>`:`<rect x='${x}' y='${y}' width='${S}' height='${S}' fill='#fff'/><path d='${disc}' fill='#000'/>`}
+    defs=g('h',5,top)+`<mask id='k'><rect width='${T}' height='${T}' fill='#fff'/><path d='${d}' fill='none' stroke='#000' stroke-width='3.4'/></mask><mask id='q'><rect width='${T}' height='${T}' fill='#000'/>${m}<path d='${d}' fill='none' stroke='#000' stroke-width='3.4'/></mask>`;
+    body=`<rect width='${T}' height='${T}' fill='${col}' fill-opacity='${op}' mask='url(#k)'/><rect width='${T}' height='${T}' filter='url(#h)' mask='url(#q)'/>`}
+  else{/* foglie: fusti diagonali ondulati con le venature, linee piene di un colore vicino allo sfondo, grana su mezza foglia */
+    T=240;const r2=Math.SQRT2,gap=120,lc=ink?hexMix(col,'#141815',.16):hexMix(col,'#f4f8f5',.14),top=ink?.14:.12;
+    const P=(k,t)=>{const w=6*Math.sin(2*Math.PI*t/(T*r2/2));return[k/2+t/r2+w/r2,k/2-t/r2+w/r2]};
+    const vis=pts=>pts.some(([x,y])=>x>-8&&x<T+8&&y>-8&&y<T+8),f=v=>v.toFixed(1);
+    const vn=Math.round(T*r2/13),st=T*r2/vn;let lines='';
+    for(const dx of[-T,0,T])for(const dy of[-T,0,T])for(let kk=-1;kk<3;kk++){const k=kk*gap;
+      for(const kv of[k,k+gap/2]){const pts=[];for(let t=-360;t<=360;t+=4){const[x,y]=P(kv,t);pts.push([x+dx,y+dy])}if(vis(pts))lines+=`<path d='M${pts.map(([x,y])=>f(x)+' '+f(y)).join(' L')}' stroke-width='2.6'/>`}
+      for(let i=-vn;i<vn;i++){const t=i*st;for(const sd of[1,-1]){const L=gap/2/r2*.97,[x0,y0]=P(k,t),[ex,ey]=P(k+sd*gap/2,t+L*1.6),[cx,cy]=P(k+sd*gap/3.2,t+L*.25),pp=[[x0+dx,y0+dy],[cx+dx,cy+dy],[ex+dx,ey+dy]];
+        if(vis(pp))lines+=`<path d='M${f(pp[0][0])} ${f(pp[0][1])}Q${f(pp[1][0])} ${f(pp[1][1])} ${f(pp[2][0])} ${f(pp[2][1])}' stroke-width='.8'/>`}}}
+    let bands='';for(let kk=-2;kk<4;kk++){const k=kk*gap,a=[],b=[];for(let t=-360;t<=360;t+=6){a.push(P(k,t));b.unshift(P(k+gap/2,t))}bands+=`<path d='M${[...a,...b].map(([x,y])=>f(x)+' '+f(y)).join(' L')}Z' fill='#fff'/>`}
+    defs=g('h',7,top)+`<mask id='q'><rect width='${T}' height='${T}' fill='#000'/>${bands}</mask>`;
+    body=`<rect width='${T}' height='${T}' filter='url(#h)' mask='url(#q)'/><g fill='none' stroke='${lc}' stroke-linecap='round'>${lines}</g>`}
+  return TXC[k]=svgU(T,T,defs,body)}
 applyTheme();applyMode();
 
 /* logo: sigillo ZZ, sempre nero e verde */
@@ -947,7 +977,7 @@ function vSet(){
   <details class="card sx" id="sec-aspetto" data-sx="aspetto" ${sxOpen.has("aspetto")?"open":""}><summary><h2>Aspetto</h2><small>${themeT()[1]} · ${{auto:"Auto",light:"Chiaro",dark:"Scuro"}[md]}</small></summary><div class="sxb">
     <div class="srow"><span>Colore</span><div class="sw mini" id="sw">${THEMES.map(([k,n,l])=>`<button type="button" data-th="${k}" class="${th===k?'on':''}" aria-pressed="${th===k}" aria-label="${n}"><i style="background:${l}"></i></button>`).join('')}<button type="button" class="cpk${th==='custom'?' on':''}" data-cpk="tcol" aria-label="Colore personalizzato"><i${th==='custom'&&S.tcol?` style="background:${esc(S.tcol)}"`:''}></i></button></div></div>
     <div class="srow"><span>Tema</span><div class="seg sm" id="md">${[['auto','Auto'],['light','Chiaro'],['dark','Scuro']].map(([k,n])=>`<button type="button" data-md="${k}" class="${md===k?'on':''}" aria-pressed="${md===k}">${n}</button>`).join('')}</div></div>
-    <div class="srow"><span>Texture</span><div class="seg sm" id="tx">${[['curve','Curve'],['mosaico','Mosaico'],['none','Nessuna']].map(([k,n])=>`<button type="button" data-tex="${k}" class="${(S.tex||'curve')===k?'on':''}" aria-pressed="${(S.tex||'curve')===k}">${n}</button>`).join('')}</div></div>
+    <div class="srow"><span>Texture</span><div class="seg sm" id="tx">${[['mosaico','Mosaico'],['foglie','Foglie'],['gocce','Gocce'],['none','Nessuna']].map(([k,n])=>`<button type="button" data-tex="${k}" class="${(S.tex||'foglie')===k?'on':''}" aria-pressed="${(S.tex||'foglie')===k}">${n}</button>`).join('')}</div></div>
   </div></details>
   <details class="card sx" id="sec-saldo" data-sx="saldo" ${sxOpen.has("saldo")?"open":""}><summary><h2>Saldo e obiettivo</h2><small>${f0(S.saldo)}${S.goal?` · obiettivo ${f0(S.goal)}`:""}</small></summary><div class="sxb">
     <div class="f"><label for="saldo">Saldo iniziale disponibile</label><input id="saldo" type="number" step="0.01" inputmode="decimal" value="${S.saldo}"></div>
@@ -1155,6 +1185,7 @@ function listClick(b){const d=b.dataset;
   if(d.aprm){S.apw=(S.apw||[]).filter(z=>z.id!==d.aprm);save();render();return true}
   if(b.id==='ipay3'){pickPayFile();return true}
   if(b.id==='bak3'){quickBackup();return true}
+  if(b.id==='bimp3'){$('#impf').click();return true}
   return false}
 
 /* ---------- obiettivi ---------- */
@@ -1280,7 +1311,7 @@ const GUIDE=[
 ['apple','Pagamenti Apple Pay',`<ul><li>Con un'automazione dell'app Comandi ogni pagamento Apple Pay viene scritto in un file sul telefono.</li>
 <li>Lo importi da <b>Impostazioni → Pagamenti Apple Pay</b>, dove trovi anche i passaggi per preparare l'automazione.</li>
 <li>La prima volta che importi, cerca <b>pagamenti.txt</b> nella schermata Recenti o scrivendo “pagamenti” nella ricerca.</li>
-<li>In Home, nel mese corrente, il riquadro <b>Pagamenti e backup</b> ha i tasti <b>Importa</b> e <b>Backup</b> e ti dice quanti giorni sono passati dall'ultima importazione e dall'ultimo backup.</li>
+<li>In Home, nel mese corrente, una riga ti dice quanti giorni sono passati dall'ultima importazione <b>Apple Pay</b> e dall'ultimo <b>Backup</b>. Toccala per aprirla: a sinistra <b>Importa</b> i pagamenti, a destra <b>Esporta</b> o <b>Importa</b> il backup.</li>
 <li>Dopo un'importazione l'app ti propone di salvare subito un backup.</li></ul>`],
 ['bak','Backup e privacy',`<ul><li>Niente passa da un server: i dati sono solo su questo telefono.</li>
 <li>In <b>Impostazioni → Backup</b> salvi un file con tutti i profili. Mettici una password, così è cifrato: l'app la ricorda su questo telefono, così il tasto <b>Backup</b> della Home parte con un tocco. Il backup di una Casa contiene anche la sua chiave.</li>
@@ -1408,8 +1439,12 @@ async function readPayFile(file){const txt=await file.text(),seen=new Set(S.imp|
     out.push(o)}
   return out}
 /* riquadro in Home, sempre visibile nel mese corrente: Importa e Backup insieme */
-function impCard(){if(cy!==TY||cm!==TM)return'';const n=S.impAt?Math.round((new Date(TODAY+'T12:00')-new Date(S.impAt+'T12:00'))/864e5):null,bk=bakDays(),ago=(x,t)=>x==null?t+' mai':`${t} ${x===0?'oggi':x===1?'ieri':x+' giorni fa'}`;
-  return `<section class="card impc"><span class="ii"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>Pagamenti e backup</b><small>${ago(n,'Import')} · ${ago(bk,'backup')}</small></span><span class="impb"><button type="button" class="btn sm p" id="ipay3">Importa</button><button type="button" class="btn sm" id="bak3">Backup</button></span></section>`}
+let impOpen=false;
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('impz'))impOpen=e.target.open},true);
+function impCard(){if(cy!==TY||cm!==TM)return'';const n=S.impAt?Math.round((new Date(TODAY+'T12:00')-new Date(S.impAt+'T12:00'))/864e5):null,bk=bakDays(),ago=x=>x==null?'mai':x===0?'oggi':x===1?'ieri':x+' giorni fa';
+  const chev='<svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return `<details class="card impz" ${impOpen?'open':''}><summary><span class="iz"><b>Apple Pay</b> ${ago(n)}</span><span class="izd"></span><span class="iz"><b>Backup</b> ${ago(bk)}</span><span class="izc">${chev}</span></summary>
+  <div class="impy"><div class="iyc"><b>Apple Pay</b><small>Import ${ago(n)}</small><span class="iyb"><button type="button" class="btn sm p" id="ipay3">Importa</button></span></div><div class="iyc"><b>Backup</b><small>${bk==null?'Mai fatto':'Fatto '+ago(bk)}</small><span class="iyb"><button type="button" class="btn sm p" id="bak3">Esporta</button><button type="button" class="btn sm" id="bimp3">Importa</button></span></div></div><input id="impf" type="file" accept=".json,application/json" hidden></details>`}
 function pickPayFile(){const i=document.createElement('input');i.type='file';i.accept='.txt,.csv,text/plain';i.onchange=async()=>{const fl=i.files[0];if(!fl)return;
   try{const L=await readPayFile(fl);if(!L.length){toast('Nessun pagamento nuovo',null);return}openImport(L)}catch(e){toast('File non leggibile',null)}};i.click()}
 function openImport(L){const sh=$('#sheet');$('#toast').classList.remove('show');

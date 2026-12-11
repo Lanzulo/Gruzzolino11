@@ -41,7 +41,7 @@ App per il budget personale e familiare, pensata per iPhone. È una web app (PWA
   - *Altro:* una spesa del profilo personale può comparire anche in Casa; ricorrenti condivisi, anche a turno; obiettivi comuni con i versamenti di ciascuno; cronologia delle modifiche e riepilogo del mese.
   - Ogni persona sceglie il proprio colore; il colore dell'altra persona si può cambiare solo sul proprio telefono. Stili Aurora, Ceramica e Ardesia, in versione chiara e scura.
 - **Guida:** istruzioni d'uso dentro l'app, da Profili → Guida o dal fondo delle Impostazioni; la sezione del profilo in uso si apre da sola.
-- **Impostazioni:** 5 colori più un colore a scelta, tema chiaro, scuro o automatico, texture dei riquadri, saldo iniziale, obiettivo di risparmio, categorie con budget mensili, metodi di pagamento, PIN, Face ID e backup.
+- **Impostazioni:** 5 colori più un colore a scelta, tema chiaro, scuro o automatico, texture dei riquadri (Mosaico, Foglie, Gocce o nessuna, ripetute senza allungarsi), saldo iniziale, obiettivo di risparmio, categorie con budget mensili, metodi di pagamento, PIN, Face ID e backup.
 
 ## Importazione Apple Pay
 
@@ -53,7 +53,7 @@ Richiede iOS 17 o successivo. Nell'app **Comandi** si crea un'automazione:
 
 L'automazione parte con i pagamenti fatti avvicinando l'iPhone al POS (non con Apple Watch, carta fisica o acquisti online).
 
-Il file si importa da **Profilo → Impostazioni → Pagamenti Apple Pay → Importa pagamenti**, oppure dal riquadro Pagamenti e backup della Home, che ha i tasti Importa e Backup e mostra da quanti giorni non si importa e non si fa un backup. Dopo l'importazione l'app propone di salvare subito un backup. La prima volta il file va cercato (schermata Recenti o ricerca "pagamenti"). Ogni riga è un pagamento, per esempio:
+Il file si importa da **Profilo → Impostazioni → Pagamenti Apple Pay → Importa pagamenti**, oppure dalla riga Apple Pay · Backup in Home: mostra da quanti giorni non si importa e non si fa un backup e, toccandola, si apre con i tasti Importa (Apple Pay) ed Esporta/Importa (backup). Dopo l'importazione l'app propone di salvare subito un backup. La prima volta il file va cercato (schermata Recenti o ricerca "pagamenti"). Ogni riga è un pagamento, per esempio:
 
 ```
 05/12/2026;35,00;Supermercato;Visa

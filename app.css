@@ -437,13 +437,13 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 
 /* ---------- tema Personale scuro: riquadri di vetro con texture ---------- */
 .dk .hero,.dk .card,.dk .kpi,.dk .gcard{position:relative;border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(0,0,0,.45),0 10px 26px rgba(0,0,0,.4)}
-.dk .hero,.dk .kpi.m{background:var(--tex) center/cover no-repeat,radial-gradient(75% 70% at 50% 50%,color-mix(in srgb,var(--soft) 28%,transparent),color-mix(in srgb,var(--soft) 9%,transparent) 70%,color-mix(in srgb,var(--soft) 5%,transparent));color:var(--ink);overflow:hidden}
+.dk .hero,.dk .kpi.m{background:var(--tex) 0 0/var(--tsz,240px 240px) repeat,radial-gradient(75% 70% at 50% 50%,color-mix(in srgb,var(--soft) 28%,transparent),color-mix(in srgb,var(--soft) 9%,transparent) 70%,color-mix(in srgb,var(--soft) 5%,transparent));color:var(--ink);overflow:hidden}
 .dk .hero::before,.dk .card::before,.dk .kpi::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 38%)}
 .dk .hero>*,.dk .card>*,.dk .kpi>*{position:relative}
 .dk .hero .big{color:#fff}
 .dk .figs{border-top-color:rgba(255,255,255,.14)}
 .dk .figs div b{color:var(--mink)}
-.dk .card,.dk .kpi{background:var(--tex) center/cover no-repeat,radial-gradient(80% 80% at 50% 50%,color-mix(in srgb,var(--soft) 9%,transparent),rgba(255,255,255,.02))}
+.dk .card,.dk .kpi{background:var(--tex) 0 0/var(--tsz,240px 240px) repeat,radial-gradient(80% 80% at 50% 50%,color-mix(in srgb,var(--soft) 9%,transparent),rgba(255,255,255,.02))}
 .dk .gcard{background:color-mix(in srgb,var(--soft) 8%,#0d0f0e)}
 .dk .tabs{border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 28px rgba(0,0,0,.5)}
 .dk .kpi.m span,.dk .kpi span{color:color-mix(in srgb,var(--ink) 80%,transparent)}
@@ -497,10 +497,10 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 .lt{--bg:#f5f7f6}
 .lt body{background:#f5f7f6}
 .lt .hero,.lt .card,.lt .kpi,.lt .gcard{position:relative;border:1px solid rgba(20,40,30,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(20,40,30,.05),0 10px 26px rgba(20,40,30,.07)}
-.lt .hero,.lt .kpi.m{background:var(--texl) center/cover no-repeat,radial-gradient(75% 70% at 50% 50%,color-mix(in srgb,var(--mint) 48%,#fff),color-mix(in srgb,var(--mint) 20%,#fff) 70%,color-mix(in srgb,var(--mint) 12%,#fff));color:#0b0c0b;overflow:hidden}
+.lt .hero,.lt .kpi.m{background:var(--texl) 0 0/var(--tsz,240px 240px) repeat,radial-gradient(75% 70% at 50% 50%,color-mix(in srgb,var(--mint) 48%,#fff),color-mix(in srgb,var(--mint) 20%,#fff) 70%,color-mix(in srgb,var(--mint) 12%,#fff));color:#0b0c0b;overflow:hidden}
 .lt .hero::before,.lt .card::before,.lt .kpi::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0) 40%)}
 .lt .hero>*,.lt .card>*,.lt .kpi>*{position:relative}
-.lt .card,.lt .kpi{background:var(--texl) center/cover no-repeat,radial-gradient(80% 80% at 50% 50%,color-mix(in srgb,var(--mint) 14%,#fff),#fff)}
+.lt .card,.lt .kpi{background:var(--texl) 0 0/var(--tsz,240px 240px) repeat,radial-gradient(80% 80% at 50% 50%,color-mix(in srgb,var(--mint) 14%,#fff),#fff)}
 .lt .figs{border-top-color:rgba(0,0,0,.08)}
 .lt .figs div b{color:color-mix(in srgb,var(--soft) 80%,#000)}
 .lt .gcard{background:#fff}
@@ -656,7 +656,6 @@ html.casa[data-ct=aurora] .seg button.on,html.casa[data-ct=aurora] .btn.p,html.c
 html.casa[data-ct=aurora] .meter i,html.casa[data-ct=aurora] .bar i{background:linear-gradient(90deg,var(--cav),var(--cbv))!important}
 html.casa[data-ct=aurora].dk .hero *,html.casa[data-ct=aurora].dk .card .sub{color:#fff}
 /* Ceramica (tornio) e Ardesia (scalpellata): grana a fasce, colori delle persone sfumati agli angoli */
-html.casa[data-ct=ceramica],html.casa[data-ct=ardesia]{--bar:light-dark(color-mix(in srgb,var(--ca) 70%,#000),color-mix(in srgb,var(--ca) 85%,#fff))}
 html.casa[data-ct=ceramica] .seg button.on,html.casa[data-ct=ceramica] .tabs a.on,html.casa[data-ct=ardesia] .seg button.on,html.casa[data-ct=ardesia] .tabs a.on{background:linear-gradient(120deg,var(--ca),var(--cb))!important;color:#16120f!important}
 html.casa[data-ct=ceramica] .meter i,html.casa[data-ct=ardesia] .meter i{background:linear-gradient(90deg,var(--ca),var(--cb))!important}
 html.casa[data-ct=ceramica].dk .hero *,html.casa[data-ct=ardesia].dk .hero *{color:#fff}
@@ -739,10 +738,6 @@ html.pro.dk .pnl{background:rgba(17,17,19,.94)}
 .bcl{margin-top:12px}.bcard[open] .bcl{display:none}.bcl .meter{margin:0}
 .bch{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.bch span{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
 .bcard[open]>summary{margin-bottom:12px}
-.impc{display:flex;align-items:center;gap:12px;padding:14px 16px!important;margin-bottom:20px}
-.impc .ii{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--bar) 18%,transparent);color:var(--bar);flex:none}.impc .ii .ic{width:20px;height:20px}
-.impc b{display:block;font-size:15px}.impc small{color:var(--mute);font-size:13px}
-.impc .btn{margin-left:auto}
 
 /* colore personalizzato */
 button.cpk{border:0;background:none;min-height:0;cursor:pointer}
@@ -827,9 +822,6 @@ html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 .cnote .btn{width:100%}
 
 /* riquadro Importa + Backup in Home */
-.impc{flex-wrap:wrap}.impc>span:nth-child(2){flex:1;min-width:0}
-.impb{display:flex;gap:8px;width:100%;flex:1 1 100%}
-.impb .btn{flex:1;margin:0!important}
 
 /* avvio: sigillo ZZ, verde che copre lo schermo, logo nero, poi il verde sale (1,5 s in tutto) */
 .splash{position:fixed;inset:0;z-index:60;overflow:hidden;transition:opacity .3s ease}
@@ -863,3 +855,23 @@ body.spl .top .bl[data-k=p]{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.sp-dark,.sp-seal{display:none}.sp-sq{opacity:1;transform:scale(14)}.sp-wm{opacity:1}}
 .lk-logo{background:none!important;padding:0;border-radius:19px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .lk-logo .logo{width:76px;height:76px}
+
+/* 3.3.1: riquadro Apple Pay e backup espandibile */
+.impz{padding:0!important;margin-bottom:14px}.impz summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:13.5px;color:var(--mute);cursor:pointer}.impz summary::-webkit-details-marker{display:none}
+.iz{white-space:nowrap}.iz b{color:var(--ink);font-weight:600;margin-right:3px}.izd{width:1px;height:16px;background:var(--line)}.izc{margin-left:auto;display:grid;place-items:center;color:var(--ink);transition:transform .2s}.impz[open] .izc{transform:rotate(180deg)}
+.impz[open] summary .iz,.impz[open] summary .izd{opacity:0}.impz[open] summary{padding-bottom:0;margin-bottom:-18px}
+.impy{display:grid;grid-template-columns:1fr 1.25fr;padding:0 0 12px}.iyc{padding:0 14px;min-width:0}.iyc+.iyc{border-left:1px solid var(--line)}
+.iyc b{display:block;font-size:14px;line-height:1.2;color:var(--ink)}.iyc small{display:block;color:var(--mute);font-size:12px;margin:1px 0 7px;white-space:nowrap}
+.iyb{display:flex;gap:6px}.iyb .btn{flex:1;margin:0!important;min-height:32px;padding:0 8px;font-size:14px}
+/* 3.3.1: intestazione compatta, mese e occhio sulla riga del titolo */
+.top{flex-wrap:nowrap!important;padding-bottom:10px!important}.top h1{font-size:22px!important;min-width:0}.hctl{width:auto!important;margin:0!important;gap:6px!important;flex:none}
+#pill{min-height:32px!important;height:32px;padding:0 10px!important;font-size:14px!important}#pill .ic{width:14px;height:14px}
+#eye{width:32px!important;height:32px!important;min-height:32px!important}#eye .ic{width:17px;height:17px}
+/* 3.3.1: PIN sempre verde del logo, molto scuro, un po' più chiaro al centro (tutti i profili) */
+html .lock{--mink:#eef2ee;--bg:#000;background:radial-gradient(120% 85% at 50% 32%,#25704a 0%,#113a24 45%,#040b07 100%)!important;color:#eef2ee!important}
+html .lock h1,html .lock p,html .lock .lk-msg{color:#eef2ee!important}html .lock .lk-choice button:first-child{background:#3ddc84!important;color:#0b0b0c!important}
+html .lock .lk-choice button:nth-child(2){background:rgba(255,255,255,.1)!important;color:#eef2ee!important}html .lock small,html .lock .lk-in>p:last-child{color:rgba(255,255,255,.6)!important}
+/* 3.3.1: le texture Pro hanno una misura fissa e si ripetono invece di allungarsi; l'Oro è una tela lunga tagliata */
+html.pro{--psz:520px 460px;--prp:repeat}html.pro.lt{--psz:480px 480px}html.pro[data-pt=titanio]{--psz:600px 420px}html.pro[data-pt=oro]{--psz:471px auto;--prp:no-repeat}
+html.pro .hero,html.pro .kpi.m{background-size:var(--psz),100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%!important;background-repeat:var(--prp),no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat!important;background-position:0 0,center,center,center,center,center,center!important}
+html.pro .card:not(.hero),html.pro .kpi:not(.m),html.pro .gcard,html.pro .pcard,html.pro .plinks{background-size:100% 100%,var(--psz),100% 100%,100% 100%,100% 100%!important;background-repeat:no-repeat,var(--prp),no-repeat,no-repeat,no-repeat!important;background-position:center,0 0,center,center,center!important}
