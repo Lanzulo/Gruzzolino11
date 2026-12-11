@@ -1,7 +1,7 @@
 
 {
 const K='budget-familiare-v1';
-const APPV='3.2.0';
+const APPV='3.3.0';
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),TY=now.getFullYear(),TM=now.getMonth(),TD=now.getDate();
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -46,11 +46,31 @@ function applyPro(st){const T=PTH[S.ptheme]||PTH.carbonio,L=(a)=>`light-dark(${a
   st.setProperty('--mint',`light-dark(color-mix(in srgb,${c} 14%,#fff),color-mix(in srgb,${c} 16%,#000))`);
   st.setProperty('--mink',`light-dark(${T.ink[0]},${c})`);st.setProperty('--bar',`light-dark(${cl},${c})`);st.setProperty('--inc',`light-dark(${cl},${c})`);
   st.setProperty('--soft',`light-dark(color-mix(in srgb,${c} 45%,#fff),color-mix(in srgb,${c} 55%,#000))`);
-  st.setProperty('--diam',diamond());st.setProperty('--dms',damasco())}
-/* Damasco: venature dell'acciaio damasco, righe chiare sottili e ondulate */
-let DMS='';
-function damasco(){if(DMS)return DMS;const t=Array.from({length:32},(_,i)=>i%3===2?1:0).join(' ');
-  return DMS=`url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='420' height='380' preserveAspectRatio='xMidYMid slice'><filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.008 .02' numOctaves='2' seed='7'/><feComponentTransfer><feFuncR type='table' tableValues='${t}'/></feComponentTransfer><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 0 0 0 0'/></filter><rect width='100%' height='100%' filter='url(#f)' opacity='.085'/></svg>`)}")`}
+  st.setProperty('--diam',diamond());st.setProperty('--dmsc',damasco(c));st.setProperty('--tiw',tib(255,.05));st.setProperty('--tib',tib(60,.05));st.setProperty('--guw',guill(255,.045));st.setProperty('--gub',guill(120,.07))}
+
+/* Titanio: righe orizzontali appena mosse, con la grana in una fascia sì e una no */
+const TIB={};
+function tib(v,op){const k=v+'-'+op;if(TIB[k])return TIB[k];const dk=v>128,Y=[],W=600,Hh=420;
+  const line=(y,n)=>{let p='';for(let x=0;x<=W;x+=10){const yy=y+.8*Math.sin(x*.02+n*1.7)+.5*Math.sin(x*.057-n);p+=(x?'L':'M')+x+' '+yy.toFixed(2)}return p};
+  for(let y=0,n=0;y<=Hh+8;y+=6,n++)Y.push([y,n]);
+  const d=Y.map(([y,n])=>line(y,n)).join('');
+  let bands='';for(let i=0;i+1<Y.length;i+=2){const [y1,n1]=Y[i],[y2,n2]=Y[i+1];let back='';for(let x=W;x>=0;x-=10){const yy=y2+.8*Math.sin(x*.02+n2*1.7)+.5*Math.sin(x*.057-n2);back+='L'+x+' '+yy.toFixed(2)}bands+=line(y1,n1)+back+'Z'}
+  const gc=dk?'.85 .92 1':'.12 .16 .22',[gr,gg,gb]=gc.split(' '),ga=dk?.22:.18;
+  const defs=`<filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${gr}  0 0 0 0 ${gg}  0 0 0 0 ${gb}  0 0 0 ${ga} -${(ga*.42).toFixed(3)}'/></filter><mask id='m'><path d='${bands}' fill='white'/></mask>`;
+  return TIB[k]=`url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${Hh}' viewBox='0 0 ${W} ${Hh}' preserveAspectRatio='xMidYMid slice'><defs>${defs}</defs><rect width='${W}' height='${Hh}' filter='url(#g)' mask='url(#m)'/><path d='${d}' fill='none' stroke='rgb(${v},${v},${v})' stroke-opacity='${op*2.2}' stroke-width='.5'/></svg>`)}")`}
+/* Oro guilloché: linee concentriche ondulate sottilissime, come il quadrante di un orologio */
+const GUI={};
+function guill(v,op){const k=v+'-'+op;if(GUI[k])return GUI[k];const cx=-40,cy=-60,dk=v>128,R=[];
+  const ring=r=>{let p='';for(let i=0;i<=240;i++){const a=i/240*Math.PI*2,rr=r+6*Math.sin(a*9+r*.035)+2.5*Math.sin(a*23-r*.02);p+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1)}return p+'Z'};
+  for(let r=40;r<900;r+=8)R.push(ring(r));
+  const d=R.join(''),bands=R.filter((_,n)=>n%2===0).map((x,n)=>x+(R[2*n+1]||'')).join('');
+  const gc=dk?'1 .93 .78':'.35 .27 .1',[gr,gg,gb]=gc.split(' '),ga=dk?.22:.18;
+  const grain=`<filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${gr}  0 0 0 0 ${gg}  0 0 0 0 ${gb}  0 0 0 ${ga} -${(ga*.42).toFixed(3)}'/></filter><mask id='m'><path d='${bands}' fill='white' fill-rule='evenodd'/></mask>`;
+  return GUI[k]=`url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='420' viewBox='0 0 600 420' preserveAspectRatio='xMidYMid slice'><defs>${grain}</defs><rect width='600' height='420' filter='url(#g)' mask='url(#m)'/><path d='${d}' fill='none' stroke='rgb(${v},${v},${v})' stroke-opacity='${op*2.2}' stroke-width='.6'/></svg>`)}")`}
+/* Damasco: venature dell'acciaio damasco nel colore del tema, con la grana in una fascia sì e una no */
+const DMS={};
+function damasco(col='#ffffff'){if(DMS[col])return DMS[col];const [cr,cg,cb]=hx(col).map(x=>(x/255).toFixed(3));const N=60,t=Array.from({length:N},(_,i)=>i%5===4?1:0).join(' '),bd=Array.from({length:N},(_,i)=>Math.floor(i/5)%2).join(' '),vo=col==="#ffffff"?.1:.13,ga=.34;
+  return DMS[col]=`url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='420' height='380' preserveAspectRatio='xMidYMid slice'><filter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.008 .02' numOctaves='3' seed='7' result='t'/><feComponentTransfer in='t' result='v'><feFuncR type='table' tableValues='${t}'/></feComponentTransfer><feColorMatrix in='v' values='0 0 0 0 ${cr}  0 0 0 0 ${cg}  0 0 0 0 ${cb}  ${vo} 0 0 0 0' result='vein'/><feComponentTransfer in='t' result='b'><feFuncR type='discrete' tableValues='${bd}'/></feComponentTransfer><feColorMatrix in='b' values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0' result='bm'/><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='9' stitchTiles='stitch' result='n'/><feColorMatrix in='n' values='0 0 0 0 ${cr}  0 0 0 0 ${cg}  0 0 0 0 ${cb}  0 0 0 ${ga} -${(ga*.42).toFixed(3)}' result='g'/><feComposite in='g' in2='bm' operator='in' result='gb'/><feMerge><feMergeNode in='gb'/><feMergeNode in='vein'/></feMerge></filter><rect width='100%' height='100%' filter='url(#f)'/></svg>`)}")`}
 /* Diamante: taglio a brillante, sfaccettature argento con qualche riflesso iridescente */
 let DIAM='';
 function diamond(){if(DIAM)return DIAM;let sd=21;const R=()=>(sd=(sd*16807)%2147483647)/2147483647,W=360,H=340;let b='';
@@ -113,7 +133,7 @@ function pPay(inv,d){const sp=invSplit(inv,d),tid='u'+Date.now(),gid='r'+Date.no
 function pUnpay(inv){withLinked(s=>{s.tx=s.tx.filter(x=>x.id!==inv.txId);s.gir=(s.gir||[]).filter(x=>x.id!==inv.girId)});for(const k of['paidOn','split','txId','girId'])delete inv[k];save()}
 
 /* ---------- pagine ---------- */
-let pft='todo';
+let pft='todo';const PFT=[['todo','Da incassare'],['paid','Incassate'],['exp','Spese'],['cli','Clienti']];
 const PTP={panoramica:'Home',fatture:'Fatture',scadenze:'Scadenze',impostazioni:'Impostazioni'};
 function vPano(){const box=pBox(),D=pDueList(),open=D.filter(i=>!i.paid),lim=addD(TODAY,366),soon=open.filter(i=>i.d<=lim),need=soon.reduce((t,i)=>t+i.amt,0),cov=need?Math.max(0,box)/need:1;
   const nx=open[0],nxl=nx?open.filter(i=>i.d===nx.d):[],y=String(TY),paid=S.invoices.filter(i=>i.paidOn&&i.paidOn.startsWith(y)),inc=paid.reduce((t,i)=>t+i.amount,0),tax=paid.reduce((t,i)=>t+(i.split?i.split.imp+i.split.inps:0),0);
@@ -136,10 +156,12 @@ function vPano(){const box=pBox(),D=pDueList(),open=D.filter(i=>!i.paid),lim=add
   </div></div>`}
 function invRow(i){const late=!i.paidOn&&i.due&&i.due<TODAY;
   return `<button type="button" class="tx inv${late?' late':''}" data-inv="${esc(i.id)}"><span class="dot ${i.paidOn?'e':''}"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg></span><span><span class="d" style="display:block">${esc(i.client||'Senza cliente')}</span><span class="m" style="display:block">n. ${esc(i.num)} · ${dsh(i.date)}${i.paidOn?' · incassata il '+dsh(i.paidOn):i.due?(late?' · scaduta':' · scade il '+dsh(i.due)):''}</span></span><span class="amt">${f(i.amount)}</span></button>`}
-function vInv(){const l=pft==='exp'?[...S.expenses].sort((a,b)=>b.d.localeCompare(a.d)):S.invoices.filter(i=>pft==='paid'?i.paidOn:!i.paidOn).sort((a,b)=>pft==='paid'?b.paidOn.localeCompare(a.paidOn):(a.due||a.date).localeCompare(b.due||b.date));
+function vCli(){const ym=TODAY.slice(0,7);return `<div class="plist" style="margin-top:12px">${S.clients.map(c=>{const r=cliCalc(c,ym),giorn=c.pay==='giornate'||c.pay==='giornata'||c.pay==='ore';return `<button type="button" class="pcli" data-cli="${esc(c.id)}"><i class="cini">${cliIni(c.name)}</i><span class="cmain"><b>${esc(c.name)}</b><small>${esc(cliSum(c))}</small>${c.riv||c.bollo?`<em class="cbdg">${c.incl?'Tutto compreso':'+ rivalsa e bollo'}</em>`:''}</span><span class="camt"><b>${f(r.tot)}</b><small>${giorn||c.pay==='fisso'?MESI[TM].toLowerCase():c.freq>0?esc(FREQ.find(x=>x[0]===+c.freq)[1].toLowerCase()):'una tantum'}</small></span><span class="cgo">${c.pay==='giornate'||c.pay==='giornata'?'Giornate':'Apri'}<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`}).join('')}</div>`}
+function vInv(){if(pft==='cli')return `<section class="card"><div class="tools"><div class="seg" id="pft">${PFT.map(([k,n])=>`<button type="button" data-pft="${k}" class="${pft===k?'on':''}">${n}</button>`).join('')}</div><div class="acts" style="margin:0"><button type="button" class="btn sm p" id="cnew2">+ Cliente</button></div></div><p class="sub">${S.clients.length===1?'1 cliente':S.clients.length+' clienti'} · tocca un cliente per il mese e le giornate</p>${S.clients.length?vCli():'<div class="empty" style="margin-top:16px">Nessun cliente. Aggiungine uno con + Cliente.</div>'}</section>`;
+  const l=pft==='exp'?[...S.expenses].sort((a,b)=>b.d.localeCompare(a.d)):S.invoices.filter(i=>pft==='paid'?i.paidOn:!i.paidOn).sort((a,b)=>pft==='paid'?b.paidOn.localeCompare(a.paidOn):(a.due||a.date).localeCompare(b.due||b.date));
   const tot=l.reduce((t,i)=>t+(i.amount||i.amt),0);
-  return `<section class="card"><div class="tools"><div class="seg" id="pft">${[['todo','Da incassare'],['paid','Incassate'],['exp','Spese']].map(([k,n])=>`<button type="button" data-pft="${k}" class="${pft===k?'on':''}">${n}</button>`).join('')}</div>
-  <div class="acts" style="margin:0">${pft==='exp'?'<button type="button" class="btn sm p" data-pnew="exp">+ Spesa</button>':'<button type="button" class="btn sm" id="pclients">Clienti</button><button type="button" class="btn sm p" data-pnew="inv">+ Fattura</button>'}</div></div>
+  return `<section class="card"><div class="tools"><div class="seg" id="pft">${PFT.map(([k,n])=>`<button type="button" data-pft="${k}" class="${pft===k?'on':''}">${n}</button>`).join('')}</div>
+  <div class="acts" style="margin:0">${pft==='exp'?'<button type="button" class="btn sm p" data-pnew="exp">+ Spesa</button>':'<button type="button" class="btn sm p" data-pnew="inv">+ Fattura</button>'}</div></div>
   <p class="sub">${l.length} ${pft==='exp'?(l.length===1?'spesa':'spese'):(l.length===1?'fattura':'fatture')} · ${f(tot)}</p>
   ${l.length?`<div class="list">${pft==='exp'?l.map(e=>`<button type="button" class="tx" data-pexp="${esc(e.id)}"><span class="dot"><svg class="ic" aria-hidden="true"><use href="#i-brief"/></svg></span><span><span class="d" style="display:block">${esc(e.desc||'Spesa di lavoro')}</span><span class="m" style="display:block">${dsh(e.d)} · nel profilo ${esc((plink()||{}).name||'personale')}, categoria Lavoro</span></span><span class="amt">−${f(e.amt)}</span></button>`).join(''):l.map(invRow).join('')}</div>`
   :`<div class="empty" style="margin-top:16px">${pft==='exp'?'Nessuna spesa di lavoro. Le spese entrano anche nel profilo personale, nella categoria Lavoro.':pft==='paid'?'Nessuna fattura incassata.':'Nessuna fattura da incassare.'}</div>`}</section>`}
@@ -282,13 +304,10 @@ function cliCalc(c,ym){cliFix(c);const y=+ym.slice(0,4),m=+ym.slice(5,7)-1,n=dim
   return{tot,comp,riv,bollo:bo,rate,ded,ext,wk,lines}}
 const cliSum=c=>{cliFix(c);const P=(PAY.find(x=>x[0]===c.pay)||PAY[4])[1];return c.pay==='giornate'?`${P} · ${f0(+c.amount||0)} / ${c.days} gg`:c.pay==='giornata'||c.pay==='ore'?`${P} · ${f(+c.rate||0)}`:`${P}${c.amount?' · '+f0(+c.amount):''}`};
 const cliIni=n=>esc((n||'?').trim().split(/\s+/).slice(0,2).map(w=>w.charAt(0).toUpperCase()).join(''));
-function openClients(){const ym=TODAY.slice(0,7);
-  const sh=openSh(`${sheetHead('Clienti')}<p class="sub" style="margin:-6px 0 12px">Tocca un cliente per vedere il mese e preparare la fattura.</p>
-  <div class="plist">${S.clients.map(c=>{const r=cliCalc(c,ym),giorn=c.pay==='giornate'||c.pay==='giornata'||c.pay==='ore';return `<button type="button" class="pcli" data-cli="${esc(c.id)}"><i class="cini">${cliIni(c.name)}</i><span class="cmain"><b>${esc(c.name)}</b><small>${esc(cliSum(c))}</small>${c.riv||c.bollo?`<em class="cbdg">${c.incl?'Tutto compreso':'+ rivalsa e bollo'}</em>`:''}</span><span class="camt"><b>${f(r.tot)}</b><small>${giorn||c.pay==='fisso'?MESI[TM].toLowerCase():c.freq>0?esc(FREQ.find(x=>x[0]===+c.freq)[1].toLowerCase()):'una tantum'}</small></span></button>`}).join('')}
-  <button type="button" class="pnew" id="cnew"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Nuovo cliente</button></div>`);
-  sh.onsubmit=e=>e.preventDefault();sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='close')return closeSheet();if(b.id==='cnew')openClient();if(b.dataset.cli)openCliMonth(S.clients.find(c=>c.id===b.dataset.cli),ym)}}
-function openClient(c){const ed=!!c;c=c?cliFix(c):{name:'',pay:'giornate',amount:'',days:22,rate:'',incl:true,riv:true,bollo:true,wkd:true,freq:1,day:1,cal:{},hol:{},hrs:{}};
-  let o={pay:c.pay,incl:c.incl,riv:c.riv,bollo:c.bollo,wkd:c.wkd,freq:+c.freq||0};
+/* i clienti stanno nella pagina Fatture, filtro Clienti */
+function openClients(){closeSheet();pft='cli';if(location.hash!=='#fatture')location.hash='#fatture';else render()}
+function openClient(c,pay){const ed=!!c;c=c?cliFix(c):{name:'',pay:'giornate',amount:'',days:22,rate:'',incl:true,riv:true,bollo:true,wkd:true,freq:1,day:1,cal:{},hol:{},hrs:{}};
+  let o={pay:pay||c.pay,incl:c.incl,riv:c.riv,bollo:c.bollo,wkd:c.wkd,freq:+c.freq||0};
   const sh=openSh('');const tog=(k,t,s)=>`<button type="button" class="tog" data-ctg="${k}" role="switch" aria-checked="${!!o[k]}"><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span><i></i></button>`;
   const draw=()=>{const keep={};sh.querySelectorAll('input').forEach(i=>keep[i.id]=i.value);
     sh.innerHTML=`${sheetHead(ed?esc(c.name):'Nuovo cliente')}
@@ -325,6 +344,7 @@ function openCliMonth(c,ym){cliFix(c);const y=+ym.slice(0,4),m=+ym.slice(5,7)-1,
   <div class="ccard"><div class="chdr"><b>${esc(c.name)}</b><span>${esc(cliSum(c))}</span><button type="button" class="btn sm" id="cedit">Modifica</button></div>
   ${cal?`<div class="cgrid ${c.pay}">${['L','M','M','G','V','S','D'].map(x=>`<i>${x}</i>`).join('')}${g}</div>
   <div class="clg">${c.pay==='giornate'?'<span><i class="off"></i>assente</span><span><i class="half"></i>mezza giornata</span><span><i class="hol"></i>festivo pagato</span>':'<span><i class="on"></i>lavorato</span><span><i class="half"></i>mezza giornata</span>'}${c.pay==='giornate'&&c.wkd?'<span><i class="ext"></i>weekend in più</span>':''}</div>`
+  :c.pay==='lavoro'?`<div class="cnote"><p>Questo cliente è impostato <b>A lavoro</b>, quindi non ha il calendario delle giornate. Se lo paghi in base ai giorni lavorati, passa a Mensile su giornate.</p><button type="button" class="btn sm p" id="cgiorn">Passa a Mensile su giornate</button></div>`
   :c.pay==='ore'?`<div class="f" style="margin:10px 0 0"><label for="chrs">Ore lavorate a ${MESI[m].toLowerCase()}</label><input id="chrs" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(c.hrs[ym]||'')}" placeholder="0"></div>`:''}</div>
   <div class="ccard csum">${r.lines.map(([t,v],i)=>`<div class="crow"><span>${esc(t)}</span><b class="${i&&v<0?'neg':i&&v>0&&c.pay==='giornate'?'pos':''}">${v<0?'−':i&&c.pay==='giornate'?'+':''}${f(Math.abs(v))}</b></div>`).join('')}
     <div class="crow tot"><span>Fattura</span><b>${f(r.tot)}</b></div>
@@ -334,7 +354,7 @@ function openCliMonth(c,ym){cliFix(c);const y=+ym.slice(0,4),m=+ym.slice(5,7)-1,
   sh.onsubmit=e=>e.preventDefault();
   sh.onchange=e=>{if(e.target.id==='chrs'){const v=Math.max(0,parseFloat(e.target.value)||0);if(v)c.hrs[ym]=v;else delete c.hrs[ym];save();openCliMonth(c,ym)}};
   sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.id==='close')return openClients();
-    if(d.cym)return openCliMonth(c,ymAdd(ym,+d.cym));if(b.id==='cedit')return openClient(c);
+    if(d.cym)return openCliMonth(c,ymAdd(ym,+d.cym));if(b.id==='cedit')return openClient(c);if(b.id==='cgiorn')return openClient(c,'giornate');
     if(d.cday)return openCliDay(c,ym,+d.cday);
     if(b.id==='cprep'){const inv=cliInv(c,ym);S.invoices.push(inv);const pl=c.last;if(c.freq>0&&(!c.last||ym>c.last))c.last=ym;save();closeSheet();pft='todo';if(location.hash!=='#fatture')location.hash='#fatture';else render();
       toast(`Fattura ${inv.num} · ${f(inv.amount)}`,()=>{S.invoices=S.invoices.filter(z=>z!==inv);c.last=pl;save();render()})}}}
@@ -393,7 +413,8 @@ function proClick(e){const b=e.target.closest('button');if(!b)return false;const
   if(d.pay){openPay(S.payments.find(p=>p.id===d.pay));return true}
   if(d.pnew){pNew(d.pnew);return true}
   if(d.pft){pft=d.pft;render();return true}
-  if(b.id==='pclients'){openClients();return true}
+  if(b.id==='cnew2'){openClient();return true}
+  if(d.cli){const c=S.clients.find(x=>x.id===d.cli);if(c)openCliMonth(c,TODAY.slice(0,7));return true}
   if(d.pgo2){location.hash='#'+d.pgo2;return true}
   if(d.pgo){goSec=d.pgo;location.hash='#impostazioni';return true}
   if(d.iss||d.isk){const o=pToIssue()[+(d.iss||d.isk)];if(!o)return true;const pl=o.c.last;o.c.last=o.ym;
@@ -764,18 +785,9 @@ function texture(kind,col,ink){const k=kind+col+ink,G=ink?'1':'0',GA=ink?'.55 -.
   return TXC[k]=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}' viewBox='0 0 ${W} ${H}' preserveAspectRatio='xMidYMid slice'>${body}</svg>`)}")`}
 applyTheme();applyMode();
 
-/* logo: sacchetto di monete, colori dal tema */
-let lgN=0;
-function logo(){const u='lg'+(lgN++);const D='var(--bar)';
-  const C=[[19,29],[45,29],[25,24],[39,24],[32,21.5],[32,27],[26,30.5],[38,30.5]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5.6" fill="url(#${u}c)" stroke="#b9800c" stroke-width="1"/><circle cx="${x}" cy="${y}" r="3.3" fill="none" stroke="#b9800c" stroke-opacity=".7" stroke-width="1.1"/>`).join('');
-  return `<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${u}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--soft)"/><stop offset="1" style="stop-color:var(--bar)"/></linearGradient><linearGradient id="${u}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e5a417"/></linearGradient></defs>
-  <path d="M14 29 C18 22 26 17 28.5 13.5 H35.5 C38 17 46 22 50 29 Z" style="fill:${D}" fill-opacity=".85"/>
-  <path d="M25 2.5 C28.5 6 35.5 6 39 2.5 C40.5 7 38.5 10.5 36 12.5 H28 C25.5 10.5 23.5 7 25 2.5 Z" fill="url(#${u}s)"/>
-  <rect x="26.5" y="11" width="11" height="4.2" rx="2.1" style="fill:${D}"/>${C}
-  <path d="M10 30 Q32 40 54 30 C61 40 61.5 53 55 58.5 C48 63.5 16 63.5 9 58.5 C2.5 53 3 40 10 30 Z" fill="url(#${u}s)"/>
-  <path d="M10 30 Q32 40 54 30" fill="none" style="stroke:${D}" stroke-opacity=".3" stroke-width="1.4"/>
-  <path d="M15 42 C14 48 15.5 53 18.5 57" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M34 42 C36 48 35 54 32 59" fill="none" style="stroke:${D}" stroke-opacity=".18" stroke-width="1.6" stroke-linecap="round"/></svg>`}
+/* logo: sigillo ZZ, sempre nero e verde */
+const SEAL='<rect width="20" height="20" rx="5" fill="#0b0b0c"/><rect x="2.6" y="2.6" width="14.8" height="14.8" rx="3.4" fill="none" stroke="#3ddc84" stroke-width="1.6"/><g transform="translate(4.75 6.25) scale(.75)"><path d="M0 1.3 H14 M0 8.7 H14 M6.3 1.5 L.9 8.5 M13.1 1.5 L7.7 8.5" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linejoin="bevel"/></g>';
+function logo(){return `<svg class="logo" viewBox="0 0 20 20" aria-hidden="true">${SEAL}</svg>`}
 document.querySelectorAll('[data-logo]').forEach(e=>e.innerHTML=logo());
 const save=()=>{if(S.type==='casa')casaTrack();try{localStorage.setItem(pkey(META.active),JSON.stringify(S))}catch(e){toast('Memoria del telefono piena: togli qualche foto dagli obiettivi',null)}};
 
@@ -922,7 +934,8 @@ function secSec(){const pin=!!pinRec();return `  <details class="card sx" id="se
   </div></details>`}
 function secBak(extra){return `  <details class="card sx" id="sec-backup" data-sx="backup" ${sxOpen.has("backup")?"open":""}><summary><h2>Backup</h2><small>Tutti i profili</small></summary><div class="sxb">
     <p class="sub">I dati restano solo su questo dispositivo. Fai un backup ogni tanto e salvalo su File o iCloud: con una password il file è cifrato. Il backup contiene tutti i profili.</p>
-    <div class="f" style="margin-top:12px"><label for="pw">Password del backup (consigliata)</label><input id="pw" type="password" autocomplete="new-password" placeholder="Almeno 8 caratteri"></div>
+    <div class="f" style="margin-top:12px"><label for="pw">Password del backup (consigliata)</label><input id="pw" type="password" autocomplete="new-password" placeholder="Almeno 8 caratteri" value="${esc(bakPw())}"></div>
+    <p class="sub" style="margin:6px 0 0">${bakPw()?'La password è ricordata su questo dispositivo. <button type="button" class="lnk" id="pwforget">Dimentica</button>':'La password viene ricordata su questo dispositivo, così il backup dalla Home parte con un tocco.'} ${bakAgo()}</p>
     <div class="acts" style="justify-content:flex-start"><button type="button" class="btn p" id="exp">Esporta backup</button><button type="button" class="btn" id="imp">Importa backup</button><input id="impf" type="file" accept=".json,application/json" hidden></div>
     ${extra}
   </div></details>`}
@@ -965,26 +978,40 @@ function vSet(){
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 const ub64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function keyFrom(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+/* password del backup ricordata su questo dispositivo, chiave preparata in anticipo così la condivisione parte subito */
+const BPK='gruzzolo-bakpw';let BKEY=null;
+const bakPw=()=>{try{return localStorage.getItem(BPK)||''}catch(e){return''}};
+const bakDays=()=>META.bakAt?Math.round((new Date(TODAY+'T12:00')-new Date(META.bakAt+'T12:00'))/864e5):null;
+const bakAgo=()=>{const n=bakDays();return n==null?'Nessun backup ancora.':`Ultimo backup ${n===0?'oggi':n===1?'ieri':n+' giorni fa'}.`};
+async function bakKey(pw){if(BKEY&&BKEY.pw===pw)return BKEY;const salt=crypto.getRandomValues(new Uint8Array(16));BKEY={pw,salt,key:await keyFrom(pw,salt)};return BKEY}
+function bakPrep(){const pw=bakPw();if(pw&&window.crypto&&crypto.subtle)setTimeout(()=>bakKey(pw).catch(()=>{}),1200)}
 async function exportBackup(){
   const pw=$('#pw').value;
   if(pw&&pw.length<8){toast('La password deve avere almeno 8 caratteri',null);$('#pw').focus();return}
+  if(pw){try{localStorage.setItem(BPK,pw)}catch(e){}}
+  return doBackup(pw)}
+async function doBackup(pw){
   try{
     save();const all={meta:META,profiles:Object.fromEntries(META.list.map(p=>[p.id,p.id===META.active?S:loadS(p.id)]))};
     let out={app:'budget-familiare',v:2,enc:false,data:all};
-    if(pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
-      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFrom(pw,salt),new TextEncoder().encode(JSON.stringify(all)));
-      out={app:'budget-familiare',v:2,enc:true,salt:b64(salt),iv:b64(iv),data:b64(ct)}}
-    const name=`gruzzolo-backup-${TODAY}.json`,file=new File([JSON.stringify(out)],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});toast('Backup pronto',null);return}catch(e){if(e.name==='AbortError')return}}
+    if(pw){const k=await bakKey(pw),iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k.key,new TextEncoder().encode(JSON.stringify(all)));
+      out={app:'budget-familiare',v:2,enc:true,salt:b64(k.salt),iv:b64(iv),data:b64(ct)}}
+    /* nome sempre uguale: salvandolo nella stessa cartella iOS propone di sostituire quello vecchio */
+    const name='gruzzolo-backup.json',file=new File([JSON.stringify(out)],name,{type:'application/json'});
+    const done=m=>{META.bakAt=TODAY;saveMeta();render();toast(m,null)};
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});done('Backup pronto');return}catch(e){if(e.name==='AbortError')return}}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    toast(pw?'Backup cifrato scaricato':'Backup scaricato (non cifrato)',null);
+    done(pw?'Backup cifrato scaricato':'Backup scaricato (non cifrato)');
   }catch(e){toast('Esportazione non riuscita su questo browser',null)}
 }
+/* tasto Backup della Home: con la password ricordata parte subito, altrimenti porta alle impostazioni */
+function quickBackup(){const pw=bakPw();if(pw)return doBackup(pw);goSec='backup';sxOpen.add('backup');if(view==='impostazioni')render();else location.hash='#impostazioni';toast('Scegli una password per il backup, poi tocca Esporta',null)}
 async function importBackup(file){
   try{
     const o=JSON.parse(await file.text());if(o.app!=='budget-familiare')throw 0;
     let d=o.data;
-    if(o.enc){const pw=$('#pw').value;if(!pw){toast('Scrivi la password del backup, poi riprova',null);$('#pw').focus();return}
+    if(o.enc){const pw=$('#pw').value||bakPw();if(!pw){toast('Scrivi la password del backup, poi riprova',null);$('#pw').focus();return}
       try{d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},await keyFrom(pw,ub64(o.salt)),ub64(o.data))))}catch(e){toast('Password sbagliata',null);return}}
     if(d&&d.meta&&d.profiles){/* backup con tutti i profili */
       if(!Array.isArray(d.meta.list)||!d.meta.list.length||d.meta.list.some(p=>!d.profiles[p.id]||!Array.isArray(d.profiles[p.id].tx)))throw 0;
@@ -1003,7 +1030,7 @@ function snapAll(){return{meta:JSON.stringify(META),keys:Object.fromEntries(META
 function restoreAll(sn){for(const p of META.list)try{localStorage.removeItem(pkey(p.id))}catch(_){}for(const[k,v]of Object.entries(sn.keys))if(v!=null)localStorage.setItem(k,v);META=JSON.parse(sn.meta);saveMeta();S=loadS(META.active);applyTheme();applyMode()}
 function welcome(){return S.tx.length||budS()||isCasa()?'':`<section class="card welcome"><h2>Benvenuto</h2><p class="sub">Per iniziare imposta il saldo di partenza e i budget mensili, poi aggiungi i movimenti con il tasto +.</p><p><a class="btn p" href="#impostazioni">Vai alle impostazioni</a></p><p class="sub" style="margin:10px 0 0">Le impostazioni sono anche nel tasto del profilo, in basso a destra.</p></section>`}
 let animT;
-function countUp(){if(RM)return;document.querySelectorAll('#view [data-v]').forEach(el=>{const v=+el.dataset.v,F=el.dataset.fmt==='f0'?f0:f,t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/750),e=1-(1-k)**3;el.textContent=F(v*e);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
+function countUp(){if(RM)return;document.querySelectorAll('#view [data-v]:not(button)').forEach(el=>{const v=+el.dataset.v,F=el.dataset.fmt==='f0'?f0:f,t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/750),e=1-(1-k)**3;el.textContent=F(v*e);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
 const homeTitle=(p=prof())=>p.title||(p.type==='casa'?p.name||'Casa':p.name?`Ciao, ${p.name}`:'Ciao!');
 const PT={movimenti:'Movimenti',obiettivi:'Obiettivi',impostazioni:'Impostazioni',fatture:'Fatture',scadenze:'Scadenze'};
 const isHome=()=>view==='home'||view==='panoramica';
@@ -1127,6 +1154,7 @@ function listClick(b){const d=b.dataset;
   if(d.apok){const x=S.tx.find(z=>z.id===d.apok);if(x){delete x.ap;if(x.ptx)withProf(S.link,s=>{const z=s.tx.find(t=>t.id===x.ptx);if(z)delete z.ap});save();render()}return true}
   if(d.aprm){S.apw=(S.apw||[]).filter(z=>z.id!==d.aprm);save();render();return true}
   if(b.id==='ipay3'){pickPayFile();return true}
+  if(b.id==='bak3'){quickBackup();return true}
   return false}
 
 /* ---------- obiettivi ---------- */
@@ -1245,16 +1273,18 @@ const GUIDE=[
 <li>Il <b>+</b> aggiunge una <b>Fattura</b> (l'app calcola quanto va in tasse, in contributi e quanto resta a te), una <b>Spesa di lavoro</b> (entra nel profilo personale, categoria Lavoro) o un <b>Versamento F24</b> (esce dal salvadanaio delle tasse).</li>
 <li>Quando ti pagano, apri la fattura e tocca <b>Segna incassata</b>: l'importo entra nel profilo personale e la parte per le tasse diventa un giroconto verso il conto tasse, nel <b>salvadanaio</b>.</li>
 <li><b>Scadenze</b>: saldo e acconti di imposta e contributi, con le cifre stimate; quando paghi tocca “Segna pagata”.</li>
-<li><b>Clienti</b> (in Fatture): ogni cliente ha il suo modo di pagamento: mensile su giornate, mensile fisso, a giornata, a ore o a lavoro. Scegli se la cifra è “tutto compreso” o “+ rivalsa e bollo” e attiva rivalsa INPS 4% e marca da bollo.</li>
-<li><b>Giornate</b>: tocca un cliente per vedere il calendario del mese. Tocca un giorno per segnarlo lavorato, mezza giornata o non lavorato. I festivi nazionali, Pasquetta compresa, sono già segnati e pagati; il flag Festivo serve per gli altri, come il patrono. Con “weekend pagati in più” un sabato o una domenica lavorati si aggiungono.</li>
+<li><b>Clienti</b>: apri <b>Fatture</b> e scegli il filtro <b>Clienti</b>, accanto a Da incassare, Incassate e Spese. Con <b>+ Cliente</b> ne aggiungi uno. Ogni cliente ha il suo modo di pagamento: mensile su giornate, mensile fisso, a giornata, a ore o a lavoro. Scegli se la cifra è “tutto compreso” o “+ rivalsa e bollo” e attiva rivalsa INPS 4% e marca da bollo.</li>
+<li><b>Giornate</b>: in Fatture → Clienti tocca il cliente o il suo tasto <b>Giornate</b>: dal basso si apre il mese con il calendario. Il calendario c'è solo per i clienti “Mensile su giornate” e “A giornata”; se un cliente è “A lavoro”, nel mese trovi il tasto per passare a Mensile su giornate. Tocca un giorno per segnarlo lavorato, mezza giornata o non lavorato. I festivi nazionali, Pasquetta compresa, sono già segnati e pagati; il flag Festivo serve per gli altri, come il patrono. Con “weekend pagati in più” un sabato o una domenica lavorati si aggiungono.</li>
 <li><b>Prepara fattura</b> crea la fattura del mese con totale, compenso, rivalsa e bollo. Le tasse si calcolano senza il bollo: verifica con il commercialista.</li>
 <li><b>Clienti ricorrenti</b>: imposti ogni quanto fatturi a un cliente e l'app ti ricorda le fatture da emettere (“Emetti” o “Salta”).</li></ul>`],
 ['apple','Pagamenti Apple Pay',`<ul><li>Con un'automazione dell'app Comandi ogni pagamento Apple Pay viene scritto in un file sul telefono.</li>
 <li>Lo importi da <b>Impostazioni → Pagamenti Apple Pay</b>, dove trovi anche i passaggi per preparare l'automazione.</li>
 <li>La prima volta che importi, cerca <b>pagamenti.txt</b> nella schermata Recenti o scrivendo “pagamenti” nella ricerca.</li>
-<li>Quando sono passati alcuni giorni dall'ultima importazione, in Home compare un riquadro per importare con un tocco.</li></ul>`],
+<li>In Home, nel mese corrente, il riquadro <b>Pagamenti e backup</b> ha i tasti <b>Importa</b> e <b>Backup</b> e ti dice quanti giorni sono passati dall'ultima importazione e dall'ultimo backup.</li>
+<li>Dopo un'importazione l'app ti propone di salvare subito un backup.</li></ul>`],
 ['bak','Backup e privacy',`<ul><li>Niente passa da un server: i dati sono solo su questo telefono.</li>
-<li>In <b>Impostazioni → Backup</b> salvi un file con tutti i profili. Mettici una password, così è cifrato. Il backup di una Casa contiene anche la sua chiave.</li>
+<li>In <b>Impostazioni → Backup</b> salvi un file con tutti i profili. Mettici una password, così è cifrato: l'app la ricorda su questo telefono, così il tasto <b>Backup</b> della Home parte con un tocco. Il backup di una Casa contiene anche la sua chiave.</li>
+<li>Il file si chiama sempre <b>gruzzolo-backup.json</b>: se lo salvi nella stessa cartella, iOS ti chiede di sostituire quello vecchio, così non si accumulano file. iOS non permette backup automatici, per questo serve il tuo tocco.</li>
 <li>Cancellare i dati di Safari o togliere l'app dalla schermata Home cancella anche i dati di Gruzzolo: prima fai un backup.</li></ul>`]];
 function openGuide(){const open=isCasa()?'casa':isPro()?'pro':'primi';
   const sh=openSh(`${sheetHead('Guida')}<div class="guide">${GUIDE.map(([k,t,h])=>`<details class="acc" ${k===open?'open':''}><summary><span>${t}</span></summary><div class="gdb">${h}</div></details>`).join('')}</div>`);
@@ -1377,9 +1407,9 @@ async function readPayFile(file){const txt=await file.text(),seen=new Set(S.imp|
     else if(dup){o.on=false;o.hint=`Sembra già inserita: ${dup.desc||cat(dup.c).name} · ${dsh(dup.d)}`}
     out.push(o)}
   return out}
-/* riquadro in Home quando sono passati più di 3 giorni dall'ultima importazione */
-function impCard(){if(cy!==TY||cm!==TM||!(S.imp&&S.imp.length))return'';const n=S.impAt?Math.round((new Date(TODAY+'T12:00')-new Date(S.impAt+'T12:00'))/864e5):null;if(n!=null&&n<=3)return'';
-  return `<section class="card impc"><span class="ii"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>Pagamenti Apple Pay</b><small>${n==null?'Importa i pagamenti nuovi':`Ultimo import ${n} giorni fa`}</small></span><button type="button" class="btn sm p" id="ipay3">Importa</button></section>`}
+/* riquadro in Home, sempre visibile nel mese corrente: Importa e Backup insieme */
+function impCard(){if(cy!==TY||cm!==TM)return'';const n=S.impAt?Math.round((new Date(TODAY+'T12:00')-new Date(S.impAt+'T12:00'))/864e5):null,bk=bakDays(),ago=(x,t)=>x==null?t+' mai':`${t} ${x===0?'oggi':x===1?'ieri':x+' giorni fa'}`;
+  return `<section class="card impc"><span class="ii"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>Pagamenti e backup</b><small>${ago(n,'Import')} · ${ago(bk,'backup')}</small></span><span class="impb"><button type="button" class="btn sm p" id="ipay3">Importa</button><button type="button" class="btn sm" id="bak3">Backup</button></span></section>`}
 function pickPayFile(){const i=document.createElement('input');i.type='file';i.accept='.txt,.csv,text/plain';i.onchange=async()=>{const fl=i.files[0];if(!fl)return;
   try{const L=await readPayFile(fl);if(!L.length){toast('Nessun pagamento nuovo',null);return}openImport(L)}catch(e){toast('File non leggibile',null)}};i.click()}
 function openImport(L){const sh=$('#sheet');$('#toast').classList.remove('show');
@@ -1395,7 +1425,12 @@ function openImport(L){const sh=$('#sheet');$('#toast').classList.remove('show')
     if(b.id==='idone'){const ids=[],snap=JSON.stringify(S);let mg=0;L.forEach((o,i)=>{if(!o.on)return;const w=o.merge&&S.tx.find(t=>t.id===o.merge);
         if(w){mg++;delete w.ap;w.d=o.x.d;w.m=o.x.m;if(w.ptx)withProf(S.link,s=>{const z=s.tx.find(t=>t.id===w.ptx);if(z){delete z.ap;z.d=o.x.d}});if(w.casa)withProf(w.casa.p,s=>{const z=s.tx.find(t=>t.id===w.casa.id);if(z){delete z.ap;z.d=o.x.d}});return}
         if(o.rem)S.apw=(S.apw||[]).filter(z=>z.id!==o.rem);const id='u'+Date.now()+'i'+i;ids.push(id);S.tx.push({...o.x,id})});
-      S.imp=[...(S.imp||[]),...L.map(o=>o.key)].slice(-2000);S.impAt=TODAY;save();closeSheet();render();toast(ids.length||mg?`${ids.length+mg} pagamenti importati${mg?` (${mg} uniti)`:''}`:'Segnati come visti',ids.length||mg?()=>{S=JSON.parse(snap);save();render()}:null)}};
+      S.imp=[...(S.imp||[]),...L.map(o=>o.key)].slice(-2000);S.impAt=TODAY;save();render();const k=ids.length+mg,undo=()=>{S=JSON.parse(snap);save();render()};
+      if(!k){closeSheet();toast('Segnati come visti',null);return}
+      sh.innerHTML=`<div class="acts" style="margin:0 0 6px;align-items:center"><h2 style="margin:0">${k===1?'1 pagamento importato':k+' pagamenti importati'}</h2><button type="button" class="ib" id="close" aria-label="Chiudi">✕</button></div>
+      <p class="sub" style="margin:0 0 4px">Salva subito un backup: con lo stesso nome nella stessa cartella, iOS ti chiede di sostituire quello vecchio.</p>
+      <div class="acts"><button type="button" class="btn" id="bnot">Non ora</button><button type="button" class="btn p" id="bnow">Salva backup</button></div>`;
+      sh.onchange=null;sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='close'||b.id==='bnot'){closeSheet();toast(`${k} pagamenti importati${mg?` (${mg} uniti)`:''}`,undo);return}if(b.id==='bnow'){closeSheet();quickBackup()}}}};
   $('#ov').classList.add('show')}
 
 function openSheet(x,pre){
@@ -1560,6 +1595,7 @@ $('#view').addEventListener('click',e=>{
   if(b.dataset.chm){chm=b.dataset.chm;render();return}
   if(b.id==='pinchg')showLock('verify',()=>showLock('create',null,hideLock),hideLock);
   if(b.id==='exp')exportBackup();
+  if(b.id==='pwforget'){try{localStorage.removeItem(BPK)}catch(e){}BKEY=null;render();toast('Password dimenticata',null)}
   if(b.id==='imp')$('#impf').click();
   if(b.id==='ipay2')pickPayFile();
   if(b.id==='wipe'){const old=S.tx;S.tx=[];save();render();toast('Movimenti cancellati',()=>{S.tx=old;save();render()})}
@@ -1649,7 +1685,7 @@ LK.addEventListener('click',e=>{
   if(b.id==='lcancel'&&back)back();
   if(b.id==='lforgot'){LK.querySelector('.lk-in').innerHTML=`<div class="lk-logo" aria-hidden="true">${logo()}</div><h1>PIN dimenticato</h1><p class="lk-msg">Il PIN non si può recuperare. Puoi azzerare l'app: tutti i dati su questo telefono verranno cancellati. Potrai poi ripristinarli da un backup.</p><div class="lk-links"><button type="button" id="lback">Annulla</button><button type="button" id="lwipe" class="danger">Cancella tutto</button></div>`}
   if(b.id==='lback')showLock('unlock');
-  if(b.id==='lwipe'){try{localStorage.removeItem(PK);localStorage.removeItem(FK);for(const p of META.list)localStorage.removeItem(pkey(p.id));localStorage.removeItem(PM)}catch(e){}const th=S.theme,md=S.mode;META={active:'p1',list:[{id:'p1',name:'',photo:'',title:''}]};S=blank();S.theme=th;S.mode=md;S.pinAsked=true;save();hideLock();toast('App azzerata',null)}
+  if(b.id==='lwipe'){try{localStorage.removeItem(PK);localStorage.removeItem(FK);for(const p of META.list)localStorage.removeItem(pkey(p.id));localStorage.removeItem(PM);localStorage.removeItem(BPK)}catch(e){}const th=S.theme,md=S.mode;META={active:'p1',list:[{id:'p1',name:'',photo:'',title:''}]};S=blank();S.theme=th;S.mode=md;S.pinAsked=true;save();hideLock();toast('App azzerata',null)}
 });
 document.addEventListener('keydown',e=>{if(!locked||!LK.querySelector('.lk-pad'))return;if(/^[0-9]$/.test(e.key))digit(e.key);if(e.key==='Backspace')digit('del')});
 document.addEventListener('visibilitychange',()=>{
@@ -1660,15 +1696,16 @@ document.addEventListener('visibilitychange',()=>{
 {const h=location.hash;if(h.startsWith('#join=')){const code=decodeURIComponent(h.slice(6));history.replaceState(null,'',location.pathname);setTimeout(()=>joinPage(code),300)}}
 if(pinRec())showLock('unlock');else if(!S.pinAsked)showLock('ask');else render(true);
 {const sp=$('#splash');if(sp){
-  const end=()=>{sp.classList.add('gone');setTimeout(()=>sp.remove(),450)};
+  /* avvio: sigillo, il verde si allarga e copre lo schermo, logo nero, poi il verde sale e il sigillo va nell'intestazione (1,5 s in tutto) */
+  const end=(ms=300)=>{sp.classList.add('gone');setTimeout(()=>{sp.remove();document.body.classList.remove('spl')},ms)};
   if(RM)setTimeout(end,150);
-  else if(locked)setTimeout(end,500);
-  else setTimeout(()=>{const to=$('.top .bl');
-    if(locked||!to||!to.offsetWidth)return end();
-    // il sacchetto vola al suo posto nell'intestazione
-    const L=sp.querySelector('.sp-logo'),a=L.getBoundingClientRect(),b=to.getBoundingClientRect();
-    L.style.transform=`translate(${b.left+b.width/2-(a.left+a.width/2)}px,${b.top+b.height/2-(a.top+a.height/2)}px) scale(${b.width/a.width})`;
-    sp.classList.add('fly');setTimeout(()=>{sp.remove();to.classList.add('land')},680)},1550)}}
+  else{document.body.classList.add('spl');
+    setTimeout(()=>{if(locked)return end();
+      const to=$('.top .bl'),F=sp.querySelector('.sp-fly');
+      if(to&&to.offsetWidth&&to.dataset.k==='p'){const a=F.getBoundingClientRect(),b=to.getBoundingClientRect();
+        F.style.transform=`translate(${b.left+b.width/2-(a.left+a.width/2)}px,${b.top+b.height/2-(a.top+a.height/2)}px) scale(${b.width/a.width})`}
+      else F.classList.add('out');
+      sp.classList.add('fly');setTimeout(()=>{sp.remove();document.body.classList.remove('spl')},520)},1000)}}}
 }
-
+bakPrep();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.top===window){navigator.serviceWorker.register('sw.js').catch(()=>{})}

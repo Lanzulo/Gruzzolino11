@@ -8,7 +8,7 @@ App per il budget personale e familiare, pensata per iPhone. È una web app (PWA
 - **Il repository contiene solo il codice**, non i dati di chi usa l'app.
 - **Nessuna richiesta esterna.** Font e icone sono inclusi nel progetto; l'app non contatta altri siti, come impone anche la Content Security Policy in `index.html`.
 - **PIN facoltativo** di 4 cifre all'apertura, con sblocco tramite Face ID.
-- **Backup cifrati:** il backup è un file che contiene tutti i profili. Con una password viene cifrato con AES-GCM.
+- **Backup cifrati:** il backup è un file che contiene tutti i profili. Con una password viene cifrato con AES-GCM. La password può essere ricordata sul dispositivo, così il backup parte con un tocco; il file ha sempre lo stesso nome (`gruzzolo-backup.json`), così salvandolo nella stessa cartella si sostituisce quello vecchio.
 
 ## Funzioni
 
@@ -29,7 +29,7 @@ App per il budget personale e familiare, pensata per iPhone. È una web app (PWA
 - **Profilo Pro (partita IVA):** si crea da Profili → Nuovo profilo ed è collegato a un profilo personale.
   - *Home:* salvadanaio delle tasse con la copertura delle prossime scadenze, prossima scadenza, incassato e da incassare dell'anno, soglia degli 85.000 € del forfettario, fatture ricorrenti da emettere, obiettivi.
   - *Fatture:* numero, cliente, data, importo e scadenza di pagamento; clienti con fattura ricorrente (ogni 1, 2, 3, 6 o 12 mesi). All'incasso l'importo viene diviso in imposta, contributi e netto: l'importo lordo entra nel profilo personale come entrata (categoria Lavoro) e la parte per le tasse esce dal saldo come giroconto verso il conto tasse, senza contare come spesa.
-  - *Clienti e giornate:* ogni cliente ha il suo modo di pagamento (mensile su un numero di giornate, mensile fisso, a giornata, a ore o a lavoro) e la cifra può essere "tutto compreso" oppure con rivalsa INPS 4% e marca da bollo aggiunte. Per i clienti a giornate c'è un calendario del mese: ogni giorno si segna lavorato, mezza giornata o non lavorato; i festivi nazionali (Pasquetta compresa) sono già segnati come pagati, altri si aggiungono con il flag Festivo, e i giorni nel weekend possono essere pagati in più. "Prepara fattura" crea la fattura del mese con totale, compenso, rivalsa e bollo, arrotondando solo alla fine; le tasse si stimano senza il bollo.
+  - *Clienti e giornate:* i clienti sono nella pagina Fatture, nel filtro Clienti; toccandone uno si apre il mese dal basso. Ogni cliente ha il suo modo di pagamento (mensile su un numero di giornate, mensile fisso, a giornata, a ore o a lavoro) e la cifra può essere "tutto compreso" oppure con rivalsa INPS 4% e marca da bollo aggiunte. Per i clienti "Mensile su giornate" e "A giornata" c'è un calendario del mese (un cliente "A lavoro" ha un tasto per passare a Mensile su giornate): ogni giorno si segna lavorato, mezza giornata o non lavorato; i festivi nazionali (Pasquetta compresa) sono già segnati come pagati, altri si aggiungono con il flag Festivo, e i giorni nel weekend possono essere pagati in più. "Prepara fattura" crea la fattura del mese con totale, compenso, rivalsa e bollo, arrotondando solo alla fine; le tasse si stimano senza il bollo.
   - *Spese di lavoro:* entrano nel profilo personale nella categoria Lavoro e contano nel budget.
   - *Scadenze:* saldo e acconti dell'imposta e dei contributi INPS (gestione separata, oppure artigiani e commercianti con rate fisse e riduzione del 35%), stimati con il metodo storico. Ogni importo si può correggere; segnare un F24 come pagato lo toglie dal salvadanaio. Con il regime ordinario si accantona una percentuale scelta e si registrano i versamenti.
   - I valori fiscali predefiniti sono di riferimento e vanno verificati con il commercialista.
@@ -53,7 +53,7 @@ Richiede iOS 17 o successivo. Nell'app **Comandi** si crea un'automazione:
 
 L'automazione parte con i pagamenti fatti avvicinando l'iPhone al POS (non con Apple Watch, carta fisica o acquisti online).
 
-Il file si importa da **Profilo → Impostazioni → Pagamenti Apple Pay → Importa pagamenti**, oppure dal riquadro che compare in Home quando sono passati alcuni giorni dall'ultima importazione. La prima volta il file va cercato (schermata Recenti o ricerca "pagamenti"). Ogni riga è un pagamento, per esempio:
+Il file si importa da **Profilo → Impostazioni → Pagamenti Apple Pay → Importa pagamenti**, oppure dal riquadro Pagamenti e backup della Home, che ha i tasti Importa e Backup e mostra da quanti giorni non si importa e non si fa un backup. Dopo l'importazione l'app propone di salvare subito un backup. La prima volta il file va cercato (schermata Recenti o ricerca "pagamenti"). Ogni riga è un pagamento, per esempio:
 
 ```
 05/12/2026;35,00;Supermercato;Visa
@@ -84,5 +84,6 @@ Tutto è salvato nel `localStorage` del browser, sotto queste chiavi:
 - `gruzzolo-profili`: elenco dei profili con nome, foto, titolo della Home, tipo e profilo collegato.
 - `budget-familiare-pin`: impronta del PIN (PBKDF2 con sale), non il PIN in chiaro.
 - `budget-familiare-faceid`: identificativo della passkey per Face ID (nessun dato biometrico).
+- `gruzzolo-bakpw`: la password del backup, ricordata dopo il primo backup cifrato (si toglie con Dimentica, in Backup).
 
 Cancellare i dati di Safari, o togliere l'app dalla schermata Home, può cancellare anche questi dati.
