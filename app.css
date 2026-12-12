@@ -857,7 +857,7 @@ body.spl .top .bl[data-k=p]{visibility:hidden}
 .lk-logo .logo{width:76px;height:76px}
 
 /* 3.3.1: riquadro Apple Pay e backup espandibile */
-.impz{padding:0!important;margin-bottom:14px}.impz summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:13.5px;color:var(--mute);cursor:pointer}.impz summary::-webkit-details-marker{display:none}
+.impz{padding:0!important;margin-bottom:20px}.impz summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:13.5px;color:var(--mute);cursor:pointer}.impz summary::-webkit-details-marker{display:none}
 .iz{white-space:nowrap}.iz b{color:var(--ink);font-weight:600;margin-right:3px}.izd{width:1px;height:16px;background:var(--line)}.izc{margin-left:auto;display:grid;place-items:center;color:var(--ink);transition:transform .2s}.impz[open] .izc{transform:rotate(180deg)}
 .impz[open] summary .iz,.impz[open] summary .izd{opacity:0}.impz[open] summary{padding-bottom:0;margin-bottom:-18px}
 .impy{display:grid;grid-template-columns:1fr 1.25fr;padding:0 0 12px}.iyc{padding:0 14px;min-width:0}.iyc+.iyc{border-left:1px solid var(--line)}
@@ -875,3 +875,5 @@ html .lock .lk-choice button:nth-child(2){background:rgba(255,255,255,.1)!import
 html.pro{--psz:520px 460px;--prp:repeat}html.pro.lt{--psz:480px 480px}html.pro[data-pt=titanio]{--psz:600px 420px}html.pro[data-pt=oro]{--psz:471px auto;--prp:no-repeat}
 html.pro .hero,html.pro .kpi.m{background-size:var(--psz),100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%!important;background-repeat:var(--prp),no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat!important;background-position:0 0,center,center,center,center,center,center!important}
 html.pro .card:not(.hero),html.pro .kpi:not(.m),html.pro .gcard,html.pro .pcard,html.pro .plinks{background-size:100% 100%,var(--psz),100% 100%,100% 100%,100% 100%!important;background-repeat:no-repeat,var(--prp),no-repeat,no-repeat,no-repeat!important;background-position:center,0 0,center,center,center!important}
+
+html.casa #view>.cconf,html.casa #view>.cinv{margin-bottom:20px}

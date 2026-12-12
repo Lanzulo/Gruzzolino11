@@ -1,7 +1,7 @@
 
 {
 const K='budget-familiare-v1';
-const APPV='3.3.1';
+const APPV='3.3.2';
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),TY=now.getFullYear(),TM=now.getMonth(),TD=now.getDate();
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -671,9 +671,9 @@ function vCasa(){const M=month(cy,cm),left=M.bud-M.exp-M.res,used=M.bud?(M.exp+M
   const by=id=>M.l.reduce((s,x)=>s+(x.t==='S'&&x.by===id?x.amt:0),0),ea=by(A.id),eb=M.exp-ea,base=Math.max(M.bud,M.exp)||1,bal=cBal(),nr=S.tx.filter(x=>x.rest).length,pend=cPending();
   const bycat=S.cats.filter(c=>c.t==='S').map(c=>{const sp=M.l.reduce((s,x)=>s+(x.t==='S'&&x.c===c.id?x.amt:0),0);return{c,sp,r:c.budget?sp/c.budget:(sp?2:0)}}).sort((a,b)=>b.sp-a.sp||b.c.budget-a.c.budget);
   const conf=(S.conf||[]).map((c,i)=>`<div class="cfr"><b>${esc(confLab(c))}</b><div class="cfb"><button type="button" class="btn sm" data-cf="${i}" data-side="m">La mia: ${esc(confVal(c,c.mine))}</button><button type="button" class="btn sm" data-cf="${i}" data-side="t">La sua: ${esc(confVal(c,c.theirs))}</button></div></div>`).join('');
-  return `${conf?`<section class="card cconf"><h2>Da decidere</h2><p class="sub">Avete cambiato tutti e due lo stesso valore. Scegli quale tenere: l'altra persona la riceverà con il prossimo invio.</p>${conf}</section>`:''}
-  ${B.none?`<section class="card"><h2>Invita l'altra persona</h2><p class="sub">Fai inquadrare il QR con la Fotocamera dell'altro iPhone. Serve una volta sola: dopo vi scambiate le modifiche con un file cifrato.</p><div class="acts" style="justify-content:flex-start;margin:0"><button type="button" class="btn p" id="cinv">Mostra il QR</button><button type="button" class="btn" id="crec">Ricevi modifiche</button></div></section>`:''}
-  ${recCard()}${impCard()}${apWaitCard()}${listCard()}<div class="grid">
+  return `${impCard()}${conf?`<section class="card cconf"><h2>Da decidere</h2><p class="sub">Avete cambiato tutti e due lo stesso valore. Scegli quale tenere: l'altra persona la riceverà con il prossimo invio.</p>${conf}</section>`:''}
+  ${B.none?`<section class="card cinv"><h2>Invita l'altra persona</h2><p class="sub">Fai inquadrare il QR con la Fotocamera dell'altro iPhone. Serve una volta sola: dopo vi scambiate le modifiche con un file cifrato.</p><div class="acts" style="justify-content:flex-start;margin:0"><button type="button" class="btn p" id="cinv">Mostra il QR</button><button type="button" class="btn" id="crec">Ricevi modifiche</button></div></section>`:''}
+  ${recCard()}${apWaitCard()}${listCard()}<div class="grid">
   <section class="hero"><div><div class="lbl">${left>=0?'Budget comune: puoi ancora spendere':'Budget comune superato di'}</div><div class="big num" data-v="${Math.abs(left)}">${f(Math.abs(left))}</div></div>
     <div><div class="sq"><i style="width:${ea/base*100}%;background:${esc(pCol(A))}"></i><i style="width:${eb/base*100}%;background:${esc(pCol(B))}"></i></div>
     <p style="margin:8px 0 0;font-size:15px">Usato ${pc(used)} di ${f0(M.bud)} · ${who(A)}${f0(ea)} ${who(B)}${f0(eb)}</p></div>
@@ -783,7 +783,7 @@ DQ.addEventListener&&DQ.addEventListener('change',()=>{applyMode();if(view==='im
 const TXC={},TSZ={mosaico:'476px 476px',foglie:'240px 240px',gocce:'480px 480px'};
 const hexMix=(a,b,p)=>toHex(hx(a).map((v,i)=>v*p+hx(b)[i]*(1-p)));
 function texture(kind,col,ink){const k=kind+col+ink;if(TXC[k])return TXC[k];let seed=7;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const g=(id,sd,a)=>{const v=ink?'1':'0';return`<filter id='${id}' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' seed='${sd}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${v}  0 0 0 0 ${v}  0 0 0 0 ${v}  0 0 0 ${(a*4).toFixed(2)} -${(a*1.75).toFixed(3)}'/></filter>`};
+  const g=(id,sd,a)=>{const v=ink?'1':'0';return`<filter id='${id}' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='${kind==='foglie'?2:1.3}' numOctaves='2' seed='${sd}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${v}  0 0 0 0 ${v}  0 0 0 0 ${v}  0 0 0 ${(a*4).toFixed(2)} -${(a*1.75).toFixed(3)}'/></filter>`};
   let T,defs='',body='';
   if(kind==='mosaico'){const c=34,n=14,G=ink?'1':'0',GA=ink?'.55 -.12':'.75 -.16';T=c*n;let tri='',msk='';
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i*c,y=j*c,cx=x+c/2,cy=y+c/2;
@@ -801,17 +801,17 @@ function texture(kind,col,ink){const k=kind+col+ink;if(TXC[k])return TXC[k];let 
     defs=g('h',5,top)+`<mask id='k'><rect width='${T}' height='${T}' fill='#fff'/><path d='${d}' fill='none' stroke='#000' stroke-width='3.4'/></mask><mask id='q'><rect width='${T}' height='${T}' fill='#000'/>${m}<path d='${d}' fill='none' stroke='#000' stroke-width='3.4'/></mask>`;
     body=`<rect width='${T}' height='${T}' fill='${col}' fill-opacity='${op}' mask='url(#k)'/><rect width='${T}' height='${T}' filter='url(#h)' mask='url(#q)'/>`}
   else{/* foglie: fusti diagonali ondulati con le venature, linee piene di un colore vicino allo sfondo, grana su mezza foglia */
-    T=240;const r2=Math.SQRT2,gap=120,lc=ink?hexMix(col,'#141815',.16):hexMix(col,'#f4f8f5',.14),top=ink?.14:.12;
+    T=240;const r2=Math.SQRT2,gap=120,lc=hexMix(col,'#f4f8f5',.13),top=ink?.08:.09;
     const P=(k,t)=>{const w=6*Math.sin(2*Math.PI*t/(T*r2/2));return[k/2+t/r2+w/r2,k/2-t/r2+w/r2]};
     const vis=pts=>pts.some(([x,y])=>x>-8&&x<T+8&&y>-8&&y<T+8),f=v=>v.toFixed(1);
     const vn=Math.round(T*r2/13),st=T*r2/vn;let lines='';
     for(const dx of[-T,0,T])for(const dy of[-T,0,T])for(let kk=-1;kk<3;kk++){const k=kk*gap;
-      for(const kv of[k,k+gap/2]){const pts=[];for(let t=-360;t<=360;t+=4){const[x,y]=P(kv,t);pts.push([x+dx,y+dy])}if(vis(pts))lines+=`<path d='M${pts.map(([x,y])=>f(x)+' '+f(y)).join(' L')}' stroke-width='2.6'/>`}
+      for(const kv of[k,k+gap/2]){const pts=[];for(let t=-360;t<=360;t+=4){const[x,y]=P(kv,t);pts.push([x+dx,y+dy])}if(vis(pts))lines+=`<path d='M${pts.map(([x,y])=>f(x)+' '+f(y)).join(' L')}' stroke-width='1.8'/>`}
       for(let i=-vn;i<vn;i++){const t=i*st;for(const sd of[1,-1]){const L=gap/2/r2*.97,[x0,y0]=P(k,t),[ex,ey]=P(k+sd*gap/2,t+L*1.6),[cx,cy]=P(k+sd*gap/3.2,t+L*.25),pp=[[x0+dx,y0+dy],[cx+dx,cy+dy],[ex+dx,ey+dy]];
-        if(vis(pp))lines+=`<path d='M${f(pp[0][0])} ${f(pp[0][1])}Q${f(pp[1][0])} ${f(pp[1][1])} ${f(pp[2][0])} ${f(pp[2][1])}' stroke-width='.8'/>`}}}
+        if(vis(pp))lines+=`<path d='M${f(pp[0][0])} ${f(pp[0][1])}Q${f(pp[1][0])} ${f(pp[1][1])} ${f(pp[2][0])} ${f(pp[2][1])}' stroke-width='.6'/>`}}}
     let bands='';for(let kk=-2;kk<4;kk++){const k=kk*gap,a=[],b=[];for(let t=-360;t<=360;t+=6){a.push(P(k,t));b.unshift(P(k+gap/2,t))}bands+=`<path d='M${[...a,...b].map(([x,y])=>f(x)+' '+f(y)).join(' L')}Z' fill='#fff'/>`}
     defs=g('h',7,top)+`<mask id='q'><rect width='${T}' height='${T}' fill='#000'/>${bands}</mask>`;
-    body=`<rect width='${T}' height='${T}' filter='url(#h)' mask='url(#q)'/><g fill='none' stroke='${lc}' stroke-linecap='round'>${lines}</g>`}
+    body=`<rect width='${T}' height='${T}' filter='url(#h)' mask='url(#q)'/><g fill='none' stroke='${ink?col:lc}' stroke-opacity='${ink?.022:1}' stroke-linecap='round'>${lines}</g>`}
   return TXC[k]=svgU(T,T,defs,body)}
 applyTheme();applyMode();
 
