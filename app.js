@@ -1,7 +1,7 @@
 
 {
 const K='budget-familiare-v1';
-const APPV='3.3.2';
+const APPV='3.4.0';
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date(),TY=now.getFullYear(),TM=now.getMonth(),TD=now.getDate();
 const ymd=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -27,9 +27,12 @@ const CARD='<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><line
 const isPro=()=>S.type==='pro';
 const r2=n=>Math.round(n*100)/100;
 /* valori di riferimento: si cambiano nelle impostazioni */
-const PSET={regime:'forf',coef:78,aliq:15,inps:'gs',gs:26.07,minimale:18555,fixArt:4460.64,fixCom:4549.70,rateArt:24,rateCom:24.48,rid35:false,acc1:50,ordPct:30,saldoTasse:0,prevImp:'',prevAccImp:0,prevInps:'',prevAccInps:0};
-const proBlank=link=>({type:'pro',link,since:TODAY,tx:[],cats:[],methods:[],goals:[],set:{...PSET},ptheme:'carbonio',clients:[],invoices:[],expenses:[],payments:[],dueOv:{},pinAsked:true});
-function proFix(s){for(const k of['clients','invoices','expenses','payments','goals'])if(!Array.isArray(s[k]))s[k]=[];s.set={...PSET,...(s.set||{})};if(!s.dueOv)s.dueOv={};if(!s.ptheme)s.ptheme='carbonio';if(!s.since)s.since=TODAY;return s}
+/* valori 2026: INPS circolari 8/2026 e 14/2026, Inarcassa (minimi 2026, maternità provvisoria) */
+const VALY=2026,OLDV={minimale:18555,fixArt:4460.64,fixCom:4549.70};
+const PSET={regime:'forf',coef:78,aliq:15,inps:'gs',gs:26.07,minimale:18808,fixArt:4521.36,fixCom:4611.64,rateArt:24,rateCom:24.48,sogl1:56224,rid35:false,acc1:50,ordPct:30,saldoTasse:0,prevImp:'',prevAccImp:0,prevInps:'',prevAccInps:0,
+  incSog:14.5,incSogMin:2785,incInt:4,incIntMin:850,incMat:65.5,inc35:false,incRate:'2',valY:VALY};
+const proBlank=link=>({type:'pro',link,since:TODAY,tx:[],cats:[],methods:[],goals:[],set:{...PSET},ptheme:'carbonio',clients:[],invoices:[],expenses:[],payments:[],dueOv:{},dueD:{},pinAsked:true});
+function proFix(s){for(const k of['clients','invoices','expenses','payments','goals'])if(!Array.isArray(s[k]))s[k]=[];if(s.set&&s.set.valY==null)s.set.valY=2025;s.set={...PSET,...(s.set||{})};if(!s.dueOv)s.dueOv={};if(!s.dueD)s.dueD={};if(!s.ptheme)s.ptheme='carbonio';if(!s.since)s.since=TODAY;return s}
 const PTH={carbonio:{n:'Damasco',nl:'Diamante',acc:['#a99bff','#a99bff'],bg:['#f1f3f6','#050505'],ink:['#1a1f27','#eef0f2'],mute:['#5d6573','#a3a7ad'],line:['#dde2e9','#1f1f1f'],panel:['#ffffff','#0e0e0e'],track:['#e3e7ed','#1c1c1c']},
   oro:{n:'Oro',nl:'Oro',acc:['#e2bd62','#e2bd62'],bg:['#f6f2e9','#0b0906'],ink:['#2a2418','#f3ede0'],mute:['#6e6a62','#b3a993'],line:['#e4e0d6','#2a2418'],panel:['#fffdf8','#14100a'],track:['#ebe7de','#2a2216']},
   titanio:{n:'Titanio',nl:'Titanio',acc:['#c9d1d9','#c9d1d9'],bg:['#eef0f2','#101214'],ink:['#1d2126','#eef1f4'],mute:['#5f666e','#a2a9b1'],line:['#dde1e5','#262a2f'],panel:['#ffffff','#171a1d'],track:['#e2e6ea','#262a2f']}};
@@ -100,27 +103,43 @@ const dsh=d=>new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',mont
 const dlg=d=>new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
 const addD=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return ymd(x.getFullYear(),x.getMonth(),x.getDate())};
 const PCF=s=>s.inps==='art'?{fix:+s.fixArt,rate:+s.rateArt}:{fix:+s.fixCom,rate:+s.rateCom};
-/* divide un incasso in imposta, contributi e netto */
-function pSplit(amt,d,excl){const s=S.set;
-  if(s.regime==='ord'){const imp=r2(amt*s.ordPct/100);return{imp,inps:0,inpsV:0,net:r2(amt-imp)}}
+/* parte di un incasso che conta come compenso: il bollo riaddebitato sì (AdE risposta 428/2022);
+   l'integrativo Inarcassa no (di norma: da verificare con il commercialista) */
+const isInc=()=>S.set.inps==='inc';
+const invBase=i=>r2(i.amount-(isInc()?(+i.riv||0):0));
+const incK=()=>S.set.inc35?.5:1;
+/* divide un incasso in imposta, contributi e netto. integ = integrativo Inarcassa pagato dal cliente */
+function pSplit(amt,d,excl,integ=0){const s=S.set;
+  if(s.regime==='ord'){const imp=r2((amt+integ)*s.ordPct/100);return{imp,inps:0,inpsV:0,net:r2(amt+integ-imp)}}
   const red=amt*s.coef/100;let v=0,fx=0;
   if(s.inps==='gs')v=red*s.gs/100;
-  else{const y=d.slice(0,4),prev=S.invoices.filter(i=>i.paidOn&&i.paidOn.slice(0,4)===y&&i.id!==excl&&i.paidOn<=d).reduce((t,i)=>t+(i.amount-(+i.bollo||0))*s.coef/100,0),m=+s.minimale||1,k=s.rid35?.65:1,{fix,rate}=PCF(s);
-    fx=fix*k*(Math.min(prev+red,m)-Math.min(prev,m))/m;v=(Math.max(0,prev+red-m)-Math.max(0,prev-m))*rate/100*k}
-  const imp=Math.max(0,red-v-fx)*s.aliq/100;
-  return{imp:r2(imp),inps:r2(v+fx),inpsV:r2(v),net:r2(amt-imp-v-fx)}}
+  else if(s.inps==='inc')v=red*s.incSog*incK()/100;
+  else{const y=d.slice(0,4),prev=S.invoices.filter(i=>i.paidOn&&i.paidOn.slice(0,4)===y&&i.id!==excl&&i.paidOn<=d).reduce((t,i)=>t+invBase(i)*s.coef/100,0),m=+s.minimale||1,k=s.rid35?.65:1,{fix,rate}=PCF(s),t1=+s.sogl1||56224;
+    fx=fix*k*(Math.min(prev+red,m)-Math.min(prev,m))/m;v=((Math.max(0,prev+red-m)-Math.max(0,prev-m))*rate/100+(Math.max(0,prev+red-t1)-Math.max(0,prev-t1))/100)*k}
+  const imp=Math.max(0,red-v-fx)*s.aliq/100;integ=r2(integ);
+  return{imp:r2(imp),inps:r2(v+fx+integ),inpsV:r2(v),int:integ,base:r2(amt),net:r2(amt+integ-imp-v-fx-integ)}}
 const pTaxIn=()=>S.invoices.reduce((t,i)=>t+(i.paidOn&&i.split?i.split.imp+i.split.inps:0),0);
 const pBox=()=>r2((+S.set.saldoTasse||0)+pTaxIn()-S.payments.reduce((t,p)=>t+p.amt,0));
-function pYear(y){const l=S.invoices.filter(i=>i.paidOn&&i.paidOn.startsWith(String(y))&&i.split);return{imp:l.reduce((t,i)=>t+i.split.imp,0),inps:l.reduce((t,i)=>t+(S.set.inps==='gs'?i.split.inps:(i.split.inpsV||0)),0)}}
+function pYear(y){const l=S.invoices.filter(i=>i.paidOn&&i.paidOn.startsWith(String(y))&&i.split);return{imp:l.reduce((t,i)=>t+i.split.imp,0),inps:l.reduce((t,i)=>t+(S.set.inps==='gs'?i.split.inps:(i.split.inpsV||0)),0),sog:l.reduce((t,i)=>t+(i.split.inpsV||0),0),int:l.reduce((t,i)=>t+(i.split.int||0),0),inc:l.reduce((t,i)=>t+(i.split.base!=null?i.split.base:invBase(i)),0)}}
+/* una scadenza che cade di sabato o domenica passa al lunedì */
+const wkShift=d=>{const w=new Date(d+'T12:00').getDay();return w===6?addD(d,2):w===0?addD(d,1):d};
+/* minimi Inarcassa dell'anno: 2 rate (30/6, 30/9) o 6 rate bimestrali (feb-dic) */
+const incMin=()=>{const s=S.set,k=s.inc35?1/3:1;return{sog:r2(s.incSogMin*k),int:r2(s.incIntMin*k),mat:+s.incMat||0}};
 /* scadenze F24 dell'anno Y: saldo dell'anno prima e acconti (metodo storico) */
 function dues(Y,deep){const s=S.set,out=[],yp=Y-1;if(s.regime==='ord')return out;
-  const add=(key,d,label,kind,est)=>{est=r2(Math.max(0,est));const p=S.payments.find(x=>x.key===key),ov=S.dueOv[key];if(!p&&!(est>0)&&ov==null)return;out.push({key,d,label,kind,est,amt:p?p.amt:ov!=null?ov:est,paid:p,y:Y})};
+  const add=(key,d0,label,kind,est)=>{est=r2(Math.max(0,est));const p=S.payments.find(x=>x.key===key),ov=S.dueOv[key],dl=wkShift(d0),dd=(S.dueD||{})[key];if(!p&&!(est>0)&&ov==null)return;out.push({key,d:dd||dl,dl,d0,mv:!!dd&&dd!==dl,label,kind,est,amt:p?p.amt:ov!=null?ov:est,paid:p,y:Y})};
   const prevImp=yp===TY-1&&s.prevImp!==''?+s.prevImp:pYear(yp).imp,prevInps=yp===TY-1&&s.prevInps!==''?+s.prevInps:pYear(yp).inps;
   const accOf=kind=>{if(yp<TY){const l=S.payments.filter(p=>p.key&&p.key.startsWith(kind+'-acc')&&p.key.endsWith('-'+yp));return l.length?l.reduce((t,p)=>t+p.amt,0):yp===TY-1?+(kind==='imp'?s.prevAccImp:s.prevAccInps)||0:0}
     return deep?0:dues(yp,1).filter(i=>i.key.startsWith(kind+'-acc')).reduce((t,i)=>t+i.amt,0)};
   add(`imp-saldo-${yp}`,`${Y}-06-30`,`Imposta: saldo ${yp}`,'imp',prevImp-accOf('imp'));
   if(prevImp>257.52){add(`imp-acc1-${Y}`,`${Y}-06-30`,`Imposta: 1° acconto ${Y}`,'imp',prevImp*s.acc1/100);add(`imp-acc2-${Y}`,`${Y}-11-30`,`Imposta: 2° acconto ${Y}`,'imp',prevImp*(100-s.acc1)/100)}
   else if(prevImp>51.65)add(`imp-acc2-${Y}`,`${Y}-11-30`,`Imposta: acconto unico ${Y}`,'imp',prevImp);
+  if(s.inps==='inc'){const M=incMin(),tot=M.sog+M.int+M.mat;
+    if(s.incRate==='6')[[`${Y}-02-28`],[`${Y}-04-30`],[`${Y}-06-30`],[`${Y}-08-31`],[`${Y}-10-31`],[`${Y}-12-31`]].forEach(([d],n)=>add(`inc-min${n+1}-${Y}`,d,`Inarcassa: rata ${n+1} di 6 minimi ${Y}`,'inps',tot/6));
+    else{const m2=Math.min(20,M.mat);add(`inc-min1-${Y}`,`${Y}-06-30`,`Inarcassa: 1ª rata minimi ${Y}`,'inps',(M.sog+M.int)/2+M.mat-m2);add(`inc-min2-${Y}`,`${Y}-09-30`,`Inarcassa: 2ª rata minimi ${Y}`,'inps',(M.sog+M.int)/2+m2)}
+    const py=pYear(yp),cg=yp===TY-1&&s.prevInps!==''?+s.prevInps:Math.max(0,py.sog-M.sog)+Math.max(0,py.int-M.int);
+    if(yp>=+String(S.since).slice(0,4)||cg>0)add(`inc-cong-${yp}`,`${Y}-12-31`,`Inarcassa: conguaglio ${yp}`,'inps',cg);
+    return out}
   const nm='INPS',pct=s.inps==='gs'?'':' (a percentuale)';
   if(s.inps!=='gs'){const q=PCF(s).fix*(s.rid35?.65:1)/4;[[`${Y}-05-16`,1],[`${Y}-08-20`,2],[`${Y}-11-16`,3],[`${Y+1}-02-16`,4]].forEach(([d,n])=>add(`inps-fix${n}-${Y}`,d,`${nm}: ${n}ª rata fissa ${Y}`,'inps',q))}
   add(`inps-saldo-${yp}`,`${Y}-06-30`,`${nm}: saldo ${yp}${pct}`,'inps',prevInps-accOf('inps'));
@@ -132,8 +151,8 @@ function nextNum(){const y=String(TY);let n=0;for(const i of S.invoices){const m
 const FREQ=[[0,'No'],[1,'Ogni mese'],[2,'Ogni 2 mesi'],[3,'Ogni 3 mesi'],[6,'Ogni 6 mesi'],[12,'Ogni anno']];
 function pToIssue(){const ym=TODAY.slice(0,7);return S.clients.filter(c=>c.freq>0&&(+c.amount>0||+c.rate>0)).map(c=>{let nx=ym;if(c.last){const y=+c.last.slice(0,4),m=+c.last.slice(5,7)-1+c.freq;nx=`${y+Math.floor(m/12)}-${pad(m%12+1)}`}return{c,ym:nx,d:`${nx}-${pad(Math.min(+c.day||1,28))}`}}).filter(o=>o.d<=TODAY)}
 
-/* il bollo addebitato al cliente resta fuori dal calcolo delle tasse (da verificare con il commercialista) */
-function invSplit(inv,d){const sp=pSplit(r2(inv.amount-(+inv.bollo||0)),d,inv.id);sp.net=r2(inv.amount-sp.imp-sp.inps);return sp}
+/* il bollo riaddebitato conta come compenso; con Inarcassa l'integrativo 4% va tutto nel salvadanaio */
+function invSplit(inv,d){const ig=isInc()?(+inv.riv||0):0,sp=pSplit(invBase(inv),d,inv.id,ig);sp.net=r2(inv.amount-sp.imp-sp.inps);return sp}
 /* ---------- incasso: entrata nel personale + giroconto al conto tasse ---------- */
 function pPay(inv,d){const sp=invSplit(inv,d),tid='u'+Date.now(),gid='r'+Date.now();inv.paidOn=d;inv.split=sp;
   const ok=withLinked(s=>{ensureCat(s,'lavoro','Lavoro (fatture)','E');s.tx.push({id:tid,d,t:'E',c:'lavoro',desc:`Fattura ${inv.num}${inv.client?' · '+inv.client:''}`,amt:inv.amount,m:'Bonifico',rec:false,nec:'N',note:'',pro:META.active});
@@ -156,9 +175,9 @@ function vPano(){const box=pBox(),D=pDueList(),open=D.filter(i=>!i.paid),lim=add
     <div class="figs"><div><span>Incassato ${y}</span><b data-v="${inc}">${f(inc)}</b></div><div><span>Da incassare</span><b data-v="${todoA}">${f(todoA)}</b></div>
     <div><span>Accantonato ${y}</span><b data-v="${tax}">${f(tax)}</b></div><div><span>Netto ${y}</span><b data-v="${inc-tax}">${f(inc-tax)}</b></div></div>
     ${late?`<p style="margin:0;font-size:15px"><b>${late} ${late===1?'fattura scaduta':'fatture scadute'}</b> da incassare</p>`:''}
-  </section>
+  </section>${ups(contoCard(box,need))}
   <div class="pcol">
-  ${forf?`<section class="card"><h2>Soglia del forfettario</h2><div class="meter" style="margin-top:10px"><i style="width:${Math.min(inc/85000,1)*100}%"></i></div><p class="sub" style="margin:8px 0 0"><b class="hl">${f0(inc)}</b> di 85.000 € incassati nel ${y}${inc<85000?` · mancano ${f0(85000-inc)}`:''}. Oltre 85.000 € si esce dal forfettario dall'anno dopo, oltre 100.000 € subito.</p></section>`:''}
+  ${forf?(()=>{const head=`<div class="sgl"><b>Soglia forfettario</b><span><b class="hl">${f0(inc)}</b> di 85.000 €</span></div><div class="meter"><i style="width:${Math.min(inc/85000,1)*100}%"></i></div>`;return inc>=85000*.7?`<details class="card soglia sgd"><summary>${head}<span class="sgc">${chevD()}</span></summary><p class="sub" style="margin:10px 0 0">${inc<85000?`Mancano <b>${f0(85000-inc)}</b>. `:''}Oltre 85.000 € incassati si esce dal forfettario dall'anno dopo; oltre 100.000 € si esce subito, dalla fattura che supera il limite.</p></details>`:`<section class="card soglia">${head}</section>`})():''}
   ${iss.length?`<section class="card"><h2>Fatture da emettere</h2>${iss.map((o,i)=>`<div class="rrow"><span class="cico"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg></span><div class="rtx"><b>${esc(o.c.name)}</b><span>${MESI[+o.ym.slice(5,7)-1].toLowerCase()} ${o.ym.slice(0,4)} · ${esc(FREQ.find(x=>x[0]===+o.c.freq)[1].toLowerCase())}</span></div><b class="ramt">${f(cliCalc(o.c,o.ym).tot)}</b><div class="rbt"><button type="button" class="btn sm" data-isk="${i}">Salta</button><button type="button" class="btn p sm" data-iss="${i}">Emetti</button></div></div>`).join('')}</section>`:''}
   <section class="card pgoals"><div class="acts" style="margin:0 0 4px;align-items:center"><h2 style="margin:0">Obiettivi</h2><button type="button" class="btn sm" data-gnew="1">+ Nuovo</button></div>
   ${S.goals.length?S.goals.map(g=>`<button type="button" class="pgr" data-gid="${esc(g.id)}">${ring(gP(g),'ring sm')}<span><b>${esc(g.name)}</b><small>${f0(Math.max(0,gSaved(g)))} di ${f0(g.target)}${g.due?' · '+esc(gFoot(g)):''}</small></span></button>`).join(''):`<p class="sub" style="margin:4px 0 0">Attrezzatura nuova, un corso, un fondo per i mesi più magri: tienili qui.</p>`}</section>
@@ -175,7 +194,7 @@ function vInv(){if(pft==='cli')return `<section class="card"><div class="tools">
   ${l.length?`<div class="list">${pft==='exp'?l.map(e=>`<button type="button" class="tx" data-pexp="${esc(e.id)}"><span class="dot"><svg class="ic" aria-hidden="true"><use href="#i-brief"/></svg></span><span><span class="d" style="display:block">${esc(e.desc||'Spesa di lavoro')}</span><span class="m" style="display:block">${dsh(e.d)} · nel profilo ${esc((plink()||{}).name||'personale')}, categoria Lavoro</span></span><span class="amt">−${f(e.amt)}</span></button>`).join(''):l.map(invRow).join('')}</div>`
   :`<div class="empty" style="margin-top:16px">${pft==='exp'?'Nessuna spesa di lavoro. Le spese entrano anche nel profilo personale, nella categoria Lavoro.':pft==='paid'?'Nessuna fattura incassata.':'Nessuna fattura da incassare.'}</div>`}</section>`}
 function dueRow(i){const d=new Date(i.d+'T12:00'),late=!i.paid&&i.d<TODAY;
-  return `<button type="button" class="drow${i.paid?' paid':''}${late?' late':''}" data-due="${esc(i.key)}"><span class="dd"><b>${d.getDate()}</b><small>${MC[d.getMonth()].toLowerCase()} ${String(d.getFullYear()).slice(2)}</small></span><span class="dtx"><b>${esc(i.label)}</b><small>${i.paid?'Pagato il '+dsh(i.paid.d):late?'Scaduta':S.dueOv[i.key]!=null?'Importo inserito da te':i.y>TY?`Stima sulle fatture ${TY}`:'Stima'}</small></span><b class="damt">${f(i.amt)}</b></button>`}
+  return `<button type="button" class="drow${i.paid?' paid':''}${late?' late':''}" data-due="${esc(i.key)}"><span class="dd"><b>${d.getDate()}</b><small>${MC[d.getMonth()].toLowerCase()} ${String(d.getFullYear()).slice(2)}</small></span><span class="dtx"><b>${esc(i.label)}</b><small>${i.paid?'Pagato il '+dsh(i.paid.d):late?'Scaduta':i.mv?`<i>Data cambiata da te · era il ${dsh(i.dl)}</i>`:i.dl!==i.d0?`<i>${dsh(i.d0)} è ${new Date(i.d0+'T12:00').getDay()===6?'sabato':'domenica'}: spostata a lunedì</i>`:S.dueOv[i.key]!=null?'Importo inserito da te':i.y>TY?`Stima sulle fatture ${TY}`:'Stima'}</small></span><b class="damt">${f(i.amt)}</b></button>`}
 function vDue(){const D=pDueList(),open=D.filter(i=>!i.paid),done=D.filter(i=>i.paid).reverse(),man=S.payments.filter(p=>!p.key).sort((a,b)=>b.d.localeCompare(a.d)),box=pBox(),need=open.reduce((t,i)=>t+i.amt,0);
   const ord=S.set.regime==='ord';
   return `<section class="card psum"><div class="row2"><span>Salvadanaio tasse</span><b class="num" data-v="${box}">${f(box)}</b></div>
@@ -198,19 +217,28 @@ function vSetPro(){const s=S.set,T=PTH[S.ptheme]||PTH.carbonio,md=S.mode||'auto'
     <div class="srow"><span>Colore</span><div class="sw mini">${PACC.map(([n,c])=>`<button type="button" data-pacc="${c}" class="${pAcc()===c?'on':''}" aria-label="${n}"><i style="background:${c}"></i></button>`).join('')}<button type="button" class="cpk${PACC.some(x=>x[1]===pAcc())?'':' on'}" data-cpk="pcol" aria-label="Colore personalizzato"><i${PACC.some(x=>x[1]===pAcc())?'':` style="background:${esc(pAcc())}"`}></i></button></div></div>
     <div class="srow"><span>Tema</span><div class="seg sm">${[['auto','Auto'],['light','Chiaro'],['dark','Scuro']].map(([k,n])=>`<button type="button" data-md="${k}" class="${md===k?'on':''}">${n}</button>`).join('')}</div></div>
     <p class="sub" style="margin:4px 0 0">Il colore cambia le cifre principali, le barre e i tasti attivi.</p>`)}
-  ${sx('regime','Regime fiscale',s.regime==='forf'?`Forfettario ${s.aliq}% · ${s.inps==='gs'?'gestione separata':s.inps==='art'?'artigiani':'commercianti'}`:`Ordinario · ${s.ordPct}%`,`
-    <p class="sub">Valori di riferimento, da verificare con il commercialista.</p>
+  ${sx('regime','Regime fiscale',s.regime==='forf'?`Forfettario ${s.aliq}% · ${{gs:'gestione separata',art:'artigiani',com:'commercianti',inc:'Inarcassa'}[s.inps]}`:`Ordinario · ${s.ordPct}%`,`
+    ${s.valY<VALY?`<div class="upd"><span><b>Ci sono i valori ${TY}</b><small>Quelli salvati sono del ${s.valY}. Aggiorna per usare minimi e aliquote nuove: i campi cambiati da te restano.</small></span><button type="button" class="btn p sm" id="pupd">Aggiorna</button></div>`:''}
+    <p class="sub">Valori ${s.valY} di riferimento, da verificare con il commercialista.</p>
     <div class="srow"><span>Regime</span>${seg('regime',[['forf','Forfettario'],['ord','Ordinario']])}</div>
     ${s.regime==='ord'?`${num('ordPct','Percentuale da mettere da parte su ogni incasso (%)','1')}<p class="sub">Con l'ordinario l'app non calcola le scadenze: accantona questa percentuale e registra i versamenti F24.</p>`:`
     <div class="two">${num('coef','Coefficiente di redditività (%)','1')}<div class="f"><label>Aliquota imposta</label>${seg('aliq',[[5,'5%'],[15,'15%']])}</div></div>
-    <div class="f"><label>Contributi INPS</label>${seg('inps',[['gs','Gestione separata'],['art','Artigiani'],['com','Commercianti']])}</div>
-    ${s.inps==='gs'?num('gs','Aliquota gestione separata (%)'):`<div class="two">${num('minimale','Reddito minimale (€)','1')}${num(s.inps==='art'?'fixArt':'fixCom','Contributi fissi annui (€)')}</div>
+    <div class="f"><label>Contributi</label><div class="seg sm g2">${[['gs','Gestione separata'],['art','Artigiani'],['com','Commercianti'],['inc','Inarcassa']].map(([v,n])=>`<button type="button" data-psb="inps" data-v="${v}" class="${s.inps===v?'on':''}">${n}</button>`).join('')}</div></div>
+    ${s.inps==='inc'?`
+    <div class="two">${num('incSog','Soggettivo (% del reddito)')}${num('incSogMin','Minimo soggettivo (€)')}</div>
+    <div class="two">${num('incInt','Integrativo (% del fatturato)')}${num('incIntMin','Minimo integrativo (€)')}</div>
+    ${num('incMat','Maternità e paternità (€ all\'anno)')}
+    <p class="sub">L'integrativo si aggiunge in fattura e lo paga il cliente: va tutto nel salvadanaio. Di norma non conta come reddito: verifica col commercialista.</p>
+    <button type="button" class="tog" data-psb="inc35" data-v="${!s.inc35}" role="switch" aria-checked="${!!s.inc35}"><span><b>Under 35</b><small>Primi 5 anni di iscrizione, se il reddito non supera la media degli iscritti (46.306 € nel 2025): soggettivo al 7,25% e minimi a un terzo${s.inc35?` (${f(s.incSogMin/3)} e ${f(s.incIntMin/3)})`:''}</small></span><i></i></button>
+    <div class="srow"><span>Minimi</span>${seg('incRate',[['2','2 rate · giu e set'],['6','6 rate · feb-dic']])}</div>
+    <p class="sub">Il conguaglio dell'anno si paga entro il 31 dicembre dell'anno dopo.</p>`
+    :s.inps==='gs'?`${num('gs','Aliquota gestione separata (%)')}<div class="f"><label>Valori pronti</label><div class="seg sm g2"><button type="button" data-psb="gs" data-v="26.07" class="${+s.gs===26.07?'on':''}">26,07%</button><button type="button" data-psb="gs" data-v="24" class="${+s.gs===24?'on':''}">24% · altra cassa</button></div></div><p class="sub">24% se sei pensionato o versi già a un'altra cassa obbligatoria.</p>`:`<div class="two">${num('minimale','Reddito minimale (€)','1')}${num(s.inps==='art'?'fixArt':'fixCom','Contributi fissi annui (€)')}</div>
     ${num(s.inps==='art'?'rateArt':'rateCom','Aliquota oltre il minimale (%)')}
     <button type="button" class="tog" data-psb="rid35" data-v="${!s.rid35}" role="switch" aria-checked="${s.rid35}"><span><b>Riduzione del 35%</b><small>Agevolazione per i forfettari che l'hanno chiesta all'INPS</small></span><i></i></button>`}
     ${num('acc1','Primo acconto dell\'imposta (%)','1')}
     <h3>Anno ${TY-1}</h3><p class="sub">Servono per il saldo e gli acconti di giugno e novembre. Vuoti = calcolati dalle fatture del ${TY-1} registrate qui.</p>
     <div class="two">${num('prevImp','Imposta dovuta (€)','0.01',f(py.imp))}${num('prevAccImp','Acconti imposta versati (€)')}</div>
-    <div class="two">${num('prevInps',s.inps==='gs'?'Contributi dovuti (€)':'Contributi a percentuale (€)','0.01',f(py.inps))}${num('prevAccInps','Acconti contributi versati (€)')}</div>`}`)}
+    ${s.inps==='inc'?num('prevInps',`Conguaglio Inarcassa ${TY-1} (€)`,'0.01',f(Math.max(0,py.sog-incMin().sog)+Math.max(0,py.int-incMin().int))):`<div class="two">${num('prevInps',s.inps==='gs'?'Contributi dovuti (€)':'Contributi a percentuale (€)','0.01',f(py.inps))}${num('prevAccInps','Acconti contributi versati (€)')}</div>`}`}`)}
   ${sx('tasse','Conto tasse',f0(pBox()),`<p class="sub">Il salvadanaio è il conto dove metti da parte le tasse. A ogni incasso ci va la parte di imposta e contributi; ogni F24 pagato ne esce.</p>
     ${num('saldoTasse','Saldo iniziale del conto tasse (€)')}`)}
   ${sx('collegato','Profilo collegato',esc(lk?lk.name||'Personale':'Nessuno'),`<p class="sub">Le fatture incassate entrano in questo profilo come entrata (categoria Lavoro). La parte per le tasse esce dal saldo come giroconto, senza contare come spesa. Le spese di lavoro entrano nella categoria Lavoro e contano nel budget.</p>
@@ -225,12 +253,40 @@ function openProAdd(){const sh=openSh(`${sheetHead('Aggiungi')}<div class="padd"
   <button type="button" data-pnew="f24"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span><b>Versamento F24</b><small>Esce dal salvadanaio delle tasse</small></span></button></div>`);
   sh.onsubmit=e=>e.preventDefault();sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='close')return closeSheet();if(b.dataset.pnew)pNew(b.dataset.pnew)}}
 function pNew(k){if(k==='inv')openInv();if(k==='exp')openExp();if(k==='f24')openF24()}
+/* ---------- Conto dell'anno e Come è calcolato (stime, da verificare con il commercialista) ---------- */
+const rl=(l,sm,v,t)=>`<div class="rl${t?' t':''}"><span>${l}${sm?`<small>${sm}</small>`:''}</span><b>${v}</b></div>`;
+const pc2=n=>String(r2(n)).replace('.',',');
+let contoOpen=false;
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('ric'))contoOpen=e.target.open},true);
+function contoCard(box,need){const s=S.set;if(s.regime==='ord'||!S.invoices.some(i=>i.paidOn))return'';const Y=TY,py=pYear(Y),red=py.inc*s.coef/100,yp=String(Y);
+  const pays=S.payments.filter(p=>p.d&&p.d.startsWith(yp)),sum=(f2)=>pays.filter(f2).reduce((t,p)=>t+p.amt,0),kk=(pre)=>p=>p.key&&p.key.startsWith(pre)&&p.key.endsWith('-'+Y);
+  let ded=sum(p=>p.kind==='inps');let cb='';
+  if(s.inps==='inc'){const M=incMin(),sh=(M.sog+M.mat)/((M.sog+M.int+M.mat)||1),minP=sum(kk('inc-min'));ded=ded-minP+minP*sh;
+    const sog=red*s.incSog*incK()/100,cg=Math.max(0,sog-M.sog)+Math.max(0,py.int-M.int);
+    cb=`<h4>Inarcassa</h4>${rl('Soggettivo',`${f(red)} × ${pc2(s.incSog*incK())}%`,f(sog))}${rl('Integrativo',`4% del fatturato, pagato dai clienti`,f(py.int))}${rl('Maternità','',f(M.mat))}${rl('Minimi già versati',`${s.incRate==='6'?'6 rate':'30 giugno e 30 settembre'} ${Y}`,'− '+f(minP))}${rl('Conguaglio',`entro il 31 dicembre ${Y+1}`,f(cg),1)}`}
+  else if(s.inps==='gs'){const dov=red*s.gs/100,acc=sum(kk('inps-acc'));cb=`<h4>Contributi INPS</h4>${rl('Gestione separata',`${f(red)} × ${pc2(s.gs)}%`,f(dov))}${rl('Acconti già versati','','− '+f(acc))}${rl('Saldo contributi',`a giugno ${Y+1}`,f(dov-acc),1)}`}
+  else{const k=s.rid35?.65:1,{fix,rate}=PCF(s),m=+s.minimale,t1=+s.sogl1||56224,pv=(Math.max(0,red-m)*rate/100+Math.max(0,red-t1)/100)*k,fx=sum(kk('inps-fix')),acc=sum(kk('inps-acc'));
+    cb=`<h4>Contributi INPS</h4>${rl('Quota fissa',`sul minimale di ${f0(m)}`,f(fix*k))}${rl('Oltre il minimale',`${pc2(rate)}%${red>t1?` e +1% oltre ${f0(t1)}`:''}`,f(pv))}${rl('Già versati','rate fisse e acconti','− '+f(fx+acc))}${rl('Saldo contributi',`a giugno ${Y+1}`,f(fix*k+pv-fx-acc),1)}`}
+  const imp=Math.max(0,red-ded)*s.aliq/100,accI=sum(kk('imp-acc')),gap=r2(need-Math.max(0,box));
+  const tag=gap>0.005?`<span class="tag">Mancano ${f(gap)}</span>`:`<span class="tag ok">Sei coperto</span>`;
+  return `<details class="card ric" ${contoOpen?'open':''}><summary><div class="rh"><b>Conto del ${Y}</b>${tag}</div><div class="rs">Prossimi 12 mesi <b>${f(need)}</b> · salvadanaio <b>${f(box)}</b></div><span class="sgc">${chevD()}</span></summary>
+  <h4>Imposta</h4>${rl(`Incassato nel ${Y}`,s.inps==='inc'?'senza integrativo, bollo compreso':'bollo compreso',f(py.inc))}${rl('Reddito',`${f(py.inc)} × ${s.coef}%`,f(red))}${rl(`Contributi pagati nel ${Y}`,'si tolgono quando li paghi','− '+f(ded))}${rl(`Imposta ${Y}`,`${f(Math.max(0,red-ded))} × ${s.aliq}%`,f(imp))}${rl('Acconti già versati','','− '+f(accI))}${rl('Saldo imposta',`a giugno ${Y+1}`,f(imp-accI),1)}
+  ${cb}${gap>0.005?`<div class="acts"><button type="button" class="btn p" id="pacc" data-a="${gap}">Metti da parte ${f(gap)}</button></div>`:''}
+  <small class="n">Stima con i valori ${s.valY}, da verificare con il commercialista. Le scadenze una per una sono in Scadenze.</small></details>`}
+function calcHtml(inv){const sp=inv.split,s=S.set;if(!sp||sp.base==null||s.regime==='ord')return'';const red=sp.base*s.coef/100,con=r2(sp.inps-(sp.int||0));
+  const parts=[inv.comp?f(inv.comp):'',!isInc()&&inv.riv?`rivalsa ${f(inv.riv)}`:'',inv.bollo?`bollo ${f(inv.bollo)} riaddebitato`:''].filter(Boolean);
+  let c='';if(s.inps==='inc')c=rl('Inarcassa soggettivo',`${f(red)} × ${pc2(s.incSog*incK())}%`,f(sp.inpsV))+(sp.int?rl('Inarcassa integrativo','pagato dal cliente',f(sp.int)):'');
+  else if(s.inps==='gs')c=rl('Contributi INPS',`${f(red)} × ${pc2(s.gs)}% gestione separata`,f(con));
+  else c=rl('Contributi INPS','quota fissa e percentuale oltre il minimale',f(con));
+  return `<details class="cc"><summary>Come è calcolato</summary>${rl('Compenso',parts.length>1?parts.join(' + '):'',f(sp.base))}${rl('Reddito',`${f(sp.base)} × ${s.coef}%`,f(red))}${c}${rl('Imposta',`(${f(red)} − ${f(con)}) × ${s.aliq}%`,f(sp.imp))}${rl('Al salvadanaio','',f(sp.imp+sp.inps),1)}
+  <p>Valori ${s.valY}. ${s.inps==='inc'?`I minimi Inarcassa (${f0(incMin().sog)} + ${f0(incMin().int)}) si pagano comunque: se a fine anno le percentuali restano sotto, la differenza la vedi nel Conto dell'anno.`:'È una stima per mettere da parte i soldi: il conto esatto lo fa il Conto dell\'anno in Home.'}</p></details>`}
+const rivL=()=>S.set.inps==='inc'?'integrativo':'rivalsa INPS';
 function splitHtml(sp){return `<div class="psplit"><div><span>Imposta</span><b>${f(sp.imp)}</b></div><div><span>Contributi</span><b>${f(sp.inps)}</b></div><div class="n"><span>Netto</span><b>${f(sp.net)}</b></div></div>`}
 function openInv(inv){const ed=!!inv;inv=inv||{num:nextNum(),client:'',date:TODAY,amount:'',due:addD(TODAY,30),note:''};const pd=!!inv.paidOn;
   const sh=openSh(`${sheetHead(ed?`Fattura ${esc(inv.num)}`:'Nuova fattura')}
-  ${pd?`<div class="pstat ok"><b>Incassata il ${dlg(inv.paidOn)}</b>${splitHtml(inv.split)}<small>${inv.txId&&plink()?`Entrata nel profilo ${esc(plink().name||'personale')}; ${f(inv.split.imp+inv.split.inps)} sul conto tasse.`:'Nessun profilo personale collegato.'}</small></div>`:''}
+  ${pd?`<div class="pstat ok"><b>Incassata il ${dlg(inv.paidOn)}</b>${splitHtml(inv.split)}${calcHtml(inv)}<small>${inv.txId&&plink()?`Entrata nel profilo ${esc(plink().name||'personale')}; ${f(inv.split.imp+inv.split.inps)} sul conto tasse.`:'Nessun profilo personale collegato.'}</small></div>`:''}
   <div class="f"><label for="ia">Importo (€)</label><input class="amtin" id="ia" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${inv.amount}" placeholder="0,00" ${pd?'disabled':''}></div>
-  ${inv.riv||inv.bollo?`<p class="sub" style="margin:-6px 0 10px">Compenso ${f(inv.comp)}${inv.riv?` · rivalsa INPS ${f(inv.riv)}`:''}${inv.bollo?` · bollo ${f(inv.bollo)}`:''}</p>`:''}
+  ${inv.riv||inv.bollo?`<p class="sub" style="margin:-6px 0 10px">Compenso ${f(inv.comp)}${inv.riv?` · ${rivL()} ${f(inv.riv)}`:''}${inv.bollo?` · bollo ${f(inv.bollo)}`:''}</p>`:''}
   ${pd?'':'<div id="isp"></div>'}
   <div class="two"><div class="f"><label for="in">Numero</label><input id="in" value="${esc(inv.num)}" required></div><div class="f"><label for="ic">Cliente</label><input id="ic" list="pcl" value="${esc(inv.client)}" placeholder="Es. Studio Bianchi" autocapitalize="words"><datalist id="pcl">${S.clients.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></div></div>
   <div class="two"><div class="f"><label for="idt">Data</label><input id="idt" type="date" required value="${esc(inv.date)}"></div><div class="f"><label for="idu">Scadenza pagamento</label><input id="idu" type="date" value="${esc(inv.due||'')}"></div></div>
@@ -279,18 +335,19 @@ function openPay(p){const sh=openSh(`${sheetHead(esc(p.desc||'Versamento F24'))}
   sh.onsubmit=e=>e.preventDefault();sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='close'||b.id==='close2')return closeSheet();
     if(b.id==='pydel'){const i=S.payments.indexOf(p);S.payments.splice(i,1);save();closeSheet();render();toast('Versamento eliminato',()=>{S.payments.splice(i,0,p);save();render()})}}}
 function openDue(key){const it=pDueList().find(i=>i.key===key);if(!it)return;
-  const sh=openSh(`${sheetHead('Scadenza')}<p style="margin:0 0 2px;font-weight:600">${esc(it.label)}</p><p class="sub" style="margin:0 0 12px">${dlg(it.d)}${it.paid?` · pagata il ${dlg(it.paid.d)}`:''}</p>
+  const sh=openSh(`${sheetHead('Scadenza')}<p style="margin:0 0 2px;font-weight:600">${esc(it.label)}</p><p class="sub" style="margin:0 0 12px">${it.paid?`${dlg(it.d)} · pagata il ${dlg(it.paid.d)}`:`Data di legge: ${new Date(it.dl+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}`}</p>
   ${it.paid?`<p class="num" style="font-size:32px;font-weight:700;margin:0 0 12px">${f(it.amt)}</p><div class="acts"><span></span><button type="button" class="btn" id="dunpay">Togli il pagamento</button></div>`:`
-  <div class="f"><label for="dam">Importo (€)</label><input class="amtin" id="dam" type="number" inputmode="decimal" step="0.01" min="0" value="${it.amt}"></div>
-  <p class="sub" style="margin:-4px 0 10px">Stima dell'app: ${f(it.est)}. Se il commercialista ti ha dato un importo diverso, scrivilo qui.</p>
+  <div class="two"><div class="f"><label for="ddt">Data</label><input id="ddt" type="date" value="${it.d}"></div><div class="f"><label for="dam">Importo (€)</label><input id="dam" type="number" inputmode="decimal" step="0.01" min="0" value="${it.amt}"></div></div>
+  <p class="sub" style="margin:-4px 0 10px">Stima dell'app: ${f(it.est)}. Se cade di sabato o domenica l'app la sposta da sola al lunedì. Cambia la data solo per una proroga (nel 2026 il saldo è slittato al 20 luglio) o se il commercialista te ne dà un'altra.</p>
   <div class="two"><div class="f"><label for="dpd">Pagata il</label><input id="dpd" type="date" value="${TODAY}"></div><div class="f" style="align-self:end"><button type="button" class="btn p" id="dpay" style="width:100%">Segna pagata</button></div></div>
-  <div class="acts">${S.dueOv[key]!=null?'<button type="button" class="btn" id="drst">Usa la stima</button>':'<span></span>'}<button class="btn" type="submit">Salva importo</button></div>`}`);
+  <div class="acts">${S.dueOv[key]!=null?'<button type="button" class="btn" id="drst">Usa la stima</button>':it.mv?'<button type="button" class="btn" id="ddl">Data di legge</button>':'<span></span>'}<button class="btn" type="submit">Salva</button></div>`}`);
   const amt=()=>{const v=parseFloat($('#dam').value);return v>=0?r2(v):null};
   sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='close')return closeSheet();
     if(b.id==='dpay'){const a=amt();if(a==null){$('#dam').focus();return}if(Math.abs(a-it.est)>.005)S.dueOv[key]=a;const p={id:'f'+Date.now(),key,d:$('#dpd').value||TODAY,amt:a,kind:it.kind,desc:it.label};S.payments.push(p);save();closeSheet();render();toast(`Pagata: ${f(a)} dal salvadanaio`,()=>{S.payments=S.payments.filter(z=>z!==p);save();render()})}
     if(b.id==='dunpay'){const p=it.paid;S.payments=S.payments.filter(z=>z!==p);save();closeSheet();render();toast('Pagamento tolto',()=>{S.payments.push(p);save();render()})}
-    if(b.id==='drst'){delete S.dueOv[key];save();closeSheet();render()}};
-  sh.onsubmit=e=>{e.preventDefault();const a=amt();if(a==null){$('#dam').focus();return}if(Math.abs(a-it.est)>.005)S.dueOv[key]=a;else delete S.dueOv[key];save();closeSheet();render();toast('Importo salvato',null)}}
+    if(b.id==='drst'){delete S.dueOv[key];save();closeSheet();render()}
+    if(b.id==='ddl'){delete S.dueD[key];save();closeSheet();render();toast('Torna alla data di legge',null)}};
+  sh.onsubmit=e=>{e.preventDefault();const a=amt();if(a==null){$('#dam').focus();return}if(Math.abs(a-it.est)>.005)S.dueOv[key]=a;else delete S.dueOv[key];const nd=$('#ddt').value;if(nd&&nd!==it.dl)S.dueD[key]=nd;else delete S.dueD[key];save();closeSheet();render();toast('Scadenza salvata',null)}}
 /* ---------- clienti: modo di pagamento, giornate del mese, fattura con rivalsa e bollo ---------- */
 const PAY=[['giornate','Mensile su giornate'],['fisso','Mensile fisso'],['giornata','A giornata'],['ore','A ore'],['lavoro','A lavoro']];
 const cliFix=c=>{if(!c.pay){c.pay='lavoro';c.incl=true;c.riv=false;c.bollo=false}if(c.days==null)c.days=22;if(c.wkd==null)c.wkd=true;if(!c.cal)c.cal={};if(!c.hol)c.hol={};if(!c.hrs)c.hrs={};return c};
@@ -307,7 +364,7 @@ function cliCalc(c,ym){cliFix(c);const y=+ym.slice(0,4),m=+ym.slice(5,7)-1,n=dim
   else if(c.pay==='giornata'){rate=+c.rate||0;for(let d=1;d<=n;d++)wk+=v(cliDay(c,ym,d).st);T=rate*wk;lines=[[`${String(wk).replace('.',',')} ${wk===1?'giorno':'giorni'} × ${f(rate)}`,T]]}
   else if(c.pay==='ore'){rate=+c.rate||0;const h=+c.hrs[ym]||0;T=rate*h;lines=[[`${String(h).replace('.',',')} ore × ${f(rate)}`,T]]}
   else{T=+c.amount||0;lines=[[c.pay==='fisso'?'Cifra mensile':'Cifra concordata',T]]}
-  const bo=c.bollo&&T>0?2:0;let comp,riv,tot;
+  const c0=c.incl?T/(c.riv?1.04:1):T,bo=c.bollo&&c0>77.47?2:0;let comp,riv,tot;
   if(c.incl){tot=r2(T);comp=r2(Math.max(0,T-bo)/(c.riv?1.04:1));riv=c.riv?r2(tot-bo-comp):0}
   else{comp=r2(T);riv=c.riv?r2(comp*.04):0;tot=r2(comp+riv+bo)}
   return{tot,comp,riv,bollo:bo,rate,ded,ext,wk,lines}}
@@ -326,7 +383,7 @@ function openClient(c,pay){const ed=!!c;c=c?cliFix(c):{name:'',pay:'giornate',am
       :o.pay==='giornata'||o.pay==='ore'?`<div class="f"><label for="crate">${o.pay==='ore'?'Tariffa oraria (€)':'Tariffa giornaliera (€)'}</label><input id="crate" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(c.rate)}"></div>`
       :`<div class="f"><label for="cam">${o.pay==='fisso'?'Cifra mensile (€)':'Cifra concordata (€)'}</label><input id="cam" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(c.amount)}"></div>`}
     <div class="f"><label>La cifra è</label><div class="seg"><button type="button" data-cinc="1" class="${o.incl?'on':''}">Tutto compreso</button><button type="button" data-cinc="0" class="${o.incl?'':'on'}">+ rivalsa e bollo</button></div></div>
-    ${tog('riv','Rivalsa INPS 4%','')}${tog('bollo','Marca da bollo 2 €','')}${o.pay==='giornate'?tog('wkd','Weekend lavorati pagati in più',''):''}
+    ${tog('riv',S.set.inps==='inc'?'Integrativo Inarcassa 4%':'Rivalsa INPS 4%','')}${tog('bollo','Marca da bollo 2 €','')}${o.pay==='giornate'?tog('wkd','Weekend lavorati pagati in più',''):''}
     <div class="f" style="margin-top:12px"><label>Fattura</label><div class="chips" id="cf">${FREQ.map(([v,n])=>`<button type="button" data-fq="${v}" class="${o.freq===v?'on':''}">${v?n:'Non ricorrente'}</button>`).join('')}</div></div>
     ${o.freq?`<div class="f"><label for="cdy">Giorno del mese in cui ricordarla</label><input id="cdy" type="number" inputmode="numeric" min="1" max="28" value="${esc(c.day||1)}"></div>`:''}
     <p class="sub">Rivalsa, bollo e calcolo delle tasse sono valori di riferimento, da verificare con il commercialista.</p>
@@ -357,7 +414,7 @@ function openCliMonth(c,ym){cliFix(c);const y=+ym.slice(0,4),m=+ym.slice(5,7)-1,
   :c.pay==='ore'?`<div class="f" style="margin:10px 0 0"><label for="chrs">Ore lavorate a ${MESI[m].toLowerCase()}</label><input id="chrs" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(c.hrs[ym]||'')}" placeholder="0"></div>`:''}</div>
   <div class="ccard csum">${r.lines.map(([t,v],i)=>`<div class="crow"><span>${esc(t)}</span><b class="${i&&v<0?'neg':i&&v>0&&c.pay==='giornate'?'pos':''}">${v<0?'−':i&&c.pay==='giornate'?'+':''}${f(Math.abs(v))}</b></div>`).join('')}
     <div class="crow tot"><span>Fattura</span><b>${f(r.tot)}</b></div>
-    ${r.riv||r.bollo?`<p class="sub" style="margin:6px 0 0">compenso ${f(r.comp)}${r.riv?` · rivalsa ${f(r.riv)}`:''}${r.bollo?` · bollo ${f(r.bollo)}`:''}</p>`:''}</div>
+    ${r.riv||r.bollo?`<p class="sub" style="margin:6px 0 0">compenso ${f(r.comp)}${r.riv?` · ${rivL()} ${f(r.riv)}`:''}${r.bollo?` · bollo ${f(r.bollo)}`:''}</p>`:''}</div>
   ${done?`<p class="sub" style="margin:10px 0 0">Fattura ${esc(done.num)} già preparata per ${MESI[m].toLowerCase()}.</p>`:''}
   <button type="button" class="btn p cprep" id="cprep" ${r.tot>0?'':'disabled'}>${done?'Prepara di nuovo':'Prepara fattura di '+MESI[m].toLowerCase()}</button>`);
   sh.onsubmit=e=>e.preventDefault();
@@ -412,7 +469,7 @@ function openNewProf(pre,code){const pers=META.list.filter(p=>!p.type),def=pers.
     openProfEdit(id,true)}}
 function proWipe(full){const lk=plink(),raw=lk?localStorage.getItem(pkey(lk.id)):null,old=JSON.stringify(S),me=META.active;
   withLinked(s=>{s.tx=s.tx.filter(x=>x.pro!==me);s.gir=(s.gir||[]).filter(x=>x.pro!==me)});
-  if(full){const b=proBlank(S.link);b.ptheme=S.ptheme;b.mode=S.mode;S=b}else{S.invoices=[];S.expenses=[];S.payments=[];S.dueOv={}}
+  if(full){const b=proBlank(S.link);b.ptheme=S.ptheme;b.mode=S.mode;S=b}else{S.invoices=[];S.expenses=[];S.payments=[];S.dueOv={};S.dueD={}}
   save();render();toast(full?'Profilo azzerato':'Fatture e versamenti cancellati',()=>{S=JSON.parse(old);try{if(raw!=null)localStorage.setItem(pkey(lk.id),raw)}catch(_){}save();render()})}
 /* clic nelle pagine Pro; true = gestito */
 function proClick(e){const b=e.target.closest('button');if(!b)return false;const d=b.dataset;
@@ -431,7 +488,10 @@ function proClick(e){const b=e.target.closest('button');if(!b)return false;const
     const inv=cliInv(o.c,o.ym);S.invoices.push(inv);save();render();toast(`Fattura ${inv.num} emessa`,()=>{S.invoices=S.invoices.filter(z=>z!==inv);o.c.last=pl;save();render()});return true}
   if(d.pt){S.ptheme=d.pt;S.pacc=null;applyTheme();save();render();return true}
   if(d.pacc){S.pacc=d.pacc;applyTheme();save();render();return true}
-  if(d.psb){const k=d.psb;let v=d.v;if(k==='aliq')v=+v;if(k==='rid35')v=v==='true';S.set[k]=v;save();render();return true}
+  if(d.psb){const k=d.psb;let v=d.v;if(k==='aliq'||k==='gs')v=+v;if(k==='rid35'||k==='inc35')v=v==='true';S.set[k]=v;save();render();return true}
+  if(b.id==='pacc'){const a=r2(+b.dataset.a),gid='r'+Date.now();S.set.saldoTasse=r2((+S.set.saldoTasse||0)+a);withLinked(s=>{(s.gir=s.gir||[]).push({id:gid,d:TODAY,a,desc:'Accantonamento tasse',pro:META.active})});save();render();
+    toast(`${f(a)} nel salvadanaio`,()=>{S.set.saldoTasse=r2(S.set.saldoTasse-a);withLinked(s=>{s.gir=(s.gir||[]).filter(x=>x.id!==gid)});save();render()});return true}
+  if(b.id==='pupd'){const st=S.set;for(const k in OLDV)if(+st[k]===OLDV[k])st[k]=PSET[k];st.valY=VALY;save();render();toast(`Valori ${VALY} in uso`,null);return true}
   if(b.id==='pwipe'){proWipe(false);return true}
   if(b.id==='preset'){proWipe(true);return true}
   return false}
@@ -671,22 +731,22 @@ function vCasa(){const M=month(cy,cm),left=M.bud-M.exp-M.res,used=M.bud?(M.exp+M
   const by=id=>M.l.reduce((s,x)=>s+(x.t==='S'&&x.by===id?x.amt:0),0),ea=by(A.id),eb=M.exp-ea,base=Math.max(M.bud,M.exp)||1,bal=cBal(),nr=S.tx.filter(x=>x.rest).length,pend=cPending();
   const bycat=S.cats.filter(c=>c.t==='S').map(c=>{const sp=M.l.reduce((s,x)=>s+(x.t==='S'&&x.c===c.id?x.amt:0),0);return{c,sp,r:c.budget?sp/c.budget:(sp?2:0)}}).sort((a,b)=>b.sp-a.sp||b.c.budget-a.c.budget);
   const conf=(S.conf||[]).map((c,i)=>`<div class="cfr"><b>${esc(confLab(c))}</b><div class="cfb"><button type="button" class="btn sm" data-cf="${i}" data-side="m">La mia: ${esc(confVal(c,c.mine))}</button><button type="button" class="btn sm" data-cf="${i}" data-side="t">La sua: ${esc(confVal(c,c.theirs))}</button></div></div>`).join('');
-  return `${impCard()}${conf?`<section class="card cconf"><h2>Da decidere</h2><p class="sub">Avete cambiato tutti e due lo stesso valore. Scegli quale tenere: l'altra persona la riceverà con il prossimo invio.</p>${conf}</section>`:''}
-  ${B.none?`<section class="card cinv"><h2>Invita l'altra persona</h2><p class="sub">Fai inquadrare il QR con la Fotocamera dell'altro iPhone. Serve una volta sola: dopo vi scambiate le modifiche con un file cifrato.</p><div class="acts" style="justify-content:flex-start;margin:0"><button type="button" class="btn p" id="cinv">Mostra il QR</button><button type="button" class="btn" id="crec">Ricevi modifiche</button></div></section>`:''}
+  return `${conf?`<section class="card cconf"><h2>Da decidere</h2><p class="sub">Avete cambiato tutti e due lo stesso valore. Scegli quale tenere: l'altra persona la riceverà con il prossimo invio.</p>${conf}</section>`:''}
+  
   ${recCard()}${apWaitCard()}${listCard()}<div class="grid">
   <section class="hero"><div><div class="lbl">${left>=0?'Budget comune: puoi ancora spendere':'Budget comune superato di'}</div><div class="big num" data-v="${Math.abs(left)}">${f(Math.abs(left))}</div></div>
     <div><div class="sq"><i style="width:${ea/base*100}%;background:${esc(pCol(A))}"></i><i style="width:${eb/base*100}%;background:${esc(pCol(B))}"></i></div>
     <p style="margin:8px 0 0;font-size:15px">Usato ${pc(used)} di ${f0(M.bud)} · ${who(A)}${f0(ea)} ${who(B)}${f0(eb)}</p></div>
-    <div class="figs"><div><span>Spese del mese</span><b data-v="${M.exp}">${f(M.exp)}</b></div><div><span>Ricorrenti da confermare</span><b>${cy===TY&&cm===TM?pendingRec().length:0}</b></div></div></section>
-  <section class="card"><h2>Tra voi due</h2>${B.none?`<p class="sub">Quando ${"l'altra persona"} si unisce, qui vedi chi deve quanto.</p>`:`
+    <div class="figs"><div><span>Spese del mese</span><b data-v="${M.exp}">${f(M.exp)}</b></div><div><span>Ricorrenti da confermare</span><b>${cy===TY&&cm===TM?pendingRec().length:0}</b></div></div></section>${ups(impCard()+(B.none?`<details class="card impz cinv"><summary><span class="iz"><b>Invita l'altra persona</b> serve una volta sola</span><span class="izc">${chevD()}</span></summary><div class="cinb"><p class="sub">Fai inquadrare il QR con la Fotocamera dell'altro iPhone. Dopo vi scambiate le modifiche con un file cifrato.</p><div class="acts"><button type="button" class="btn sm" id="cinv">Mostra il QR</button><button type="button" class="btn sm" id="crec">Ricevi modifiche</button></div></div></details>`:''))}
+  ${B.none?'':`<section class="card"><h2>Tra voi due</h2>${B.none?`<p class="sub">Quando ${"l'altra persona"} si unisce, qui vedi chi deve quanto.</p>`:`
     <div class="owe">${Math.abs(bal)<0.01?`<span>Siete pari</span><b class="num">0,00 €</b>`:bal>0?`<span>${who(B)}${esc(B.name)} ti deve</span><b class="num">${f(bal)}</b>`:`<span>${who(A)}Devi a ${esc(B.name)}</span><b class="num">${f(-bal)}</b>`}</div>
     <p class="sub">${nr?`Da ${nr} ${nr===1?'spesa segnata':'spese segnate'} “da restituire”.`:'Nessuna spesa segnata “da restituire”.'} Le altre le ha pagate per intero chi le ha inserite.</p>`}
-    <div class="acts" style="justify-content:flex-start;margin:0;flex-wrap:wrap">${!B.none&&Math.abs(bal)>=0.01?'<button type="button" class="btn p sm" id="csalda">Salda</button>':''}<button type="button" class="btn sm" id="cdet">Dettagli</button><button type="button" class="btn sm" id="criep">Riepilogo del mese</button></div></section>
+    <div class="acts" style="justify-content:flex-start;margin:0;flex-wrap:wrap">${!B.none&&Math.abs(bal)>=0.01?'<button type="button" class="btn p sm" id="csalda">Salda</button>':''}<button type="button" class="btn sm" id="cdet">Dettagli</button><button type="button" class="btn sm" id="criep">Riepilogo del mese</button></div></section>`}
   </div>
-  ${B.none?'':`<section class="card" style="margin-top:20px"><div class="acts" style="margin:0;align-items:center"><h2 style="margin:0">Sincronizzazione</h2><button type="button" class="btn sm" id="chist">Cronologia</button></div>
+  ${B.none?'':`<section class="card csync" style="margin-top:20px"><div class="csh"><h2 style="margin:0">Sincronizzazione</h2><button type="button" class="lnk" id="chist">Cronologia ›</button></div>
     <p class="sub">${pend?`<b>${pend} ${pend===1?'modifica':'modifiche'} da inviare</b> a ${esc(B.name)}`:'Nessuna modifica da inviare'}${S.sync.got?` · ultima ricevuta ${esc(dsh(S.sync.got))}`:''}</p>
-    <div class="acts" style="justify-content:flex-start;margin:0"><button type="button" class="btn p sm" id="csend">Invia modifiche</button><button type="button" class="btn sm" id="crec">Ricevi modifiche</button></div>
-    <p class="sub csmall">Le spese e i versamenti di tutti e due si sommano sempre. Solo se cambiate entrambi lo stesso valore (per esempio l'importo della stessa spesa) l'app vi mostra le due versioni e scegliete quale tenere.</p></section>`}
+    <div class="acts csb"><button type="button" class="btn p" id="csend">Invia modifiche</button><button type="button" class="btn" id="crec">Ricevi modifiche</button></div>
+    </section>`}
   <section class="card" style="margin-top:20px"><h2>Budget comune per categoria</h2>
     <div class="rows cols">${bycat.filter(o=>o.sp>0).map(({c,sp,r})=>`<div class="row ${sp>c.budget?'over':''}"><span class="cn">${ico(c)}${esc(c.name)}</span><div class="t"><i style="width:${Math.min(r,1)*100}%"></i></div><span class="v">${f(sp)}<small>${sp>c.budget?'oltre di '+f(sp-c.budget):'restano '+f(c.budget-sp)}</small></span></div>`).join('')}</div>${zeroCats(bycat)}
     ${M.bud?'':'<p class="sub" style="margin-top:10px">Imposta i budget delle categorie in Impostazioni.</p>'}</section>`}
@@ -712,7 +772,7 @@ function vSetCasa(){const A=meP(),B=otP(),md=S.mode||'auto',ct=S.ctheme||'cerami
     <div class="f" style="margin-top:14px"><label for="nc">Nuova categoria</label><div class="addc"><input id="nc" placeholder="Nome categoria"><select id="nt" hidden><option value="S">Spesa</option></select><button type="button" class="btn p" id="addc">Aggiungi</button></div></div>`)}
   ${sx('sync','Sincronizzazione',B.none?'In attesa dell\'altra persona':`Con ${esc(B.name)}`,`
     <p class="sub">Niente server: le modifiche passano in un file cifrato che vi mandate con AirDrop, Messaggi o WhatsApp. Si apre solo con la chiave di questa Casa, scambiata una volta con il QR.</p>
-    <div class="acts" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn p sm" id="csend">Invia modifiche</button><button type="button" class="btn sm" id="crec">Ricevi modifiche</button><button type="button" class="btn sm" id="cinv">${B.none?'Invita':'Mostra il QR di invito'}</button></div>
+    <div class="acts" style="justify-content:flex-start;flex-wrap:wrap">${B.none?`<button type="button" class="btn p sm" id="cinv">Invita</button>`:`<button type="button" class="btn p sm" id="csend">Invia modifiche</button><button type="button" class="btn sm" id="crec">Ricevi modifiche</button><button type="button" class="btn sm" id="cinv">Mostra il QR di invito</button>`}</div>
     <p class="sub csmall">Le spese e i versamenti di tutti e due si sommano sempre. Solo se cambiate entrambi lo stesso valore della stessa voce l'app vi mostra le due versioni (“La mia” e “La sua”) e scegliete quale tenere.</p>
     <div class="f"><label for="clink">Profilo personale collegato</label><select id="clink"><option value="">Nessuno</option>${pers.map(p=>`<option value="${esc(p.id)}" ${S.link===p.id?'selected':''}>${esc(p.name||'Personale')}</option>`).join('')}</select>
     <p class="sub" style="margin:6px 0 0">Le spese di Casa che inserisci tu possono comparire anche lì, e i saldi tra voi diventano un'entrata o un'uscita.</p></div>`)}
@@ -886,7 +946,7 @@ function vMese(){
     chart=N>=2?{pts:pp,n:N,st:startBal(y0,m0),proj:null,hover:null,lab,tk,tip,sl:'inizio'}:null;csub=`Saldo a fine mese da ${MESI[m0].toLowerCase()} ${y0}`;cempty='Servono almeno due mesi di movimenti.'}
   const bycat=S.cats.filter(c=>c.t==='S').map(c=>{const sp=M.l.reduce((s,x)=>s+(x.t==='S'&&x.c===c.id?x.amt:0),0);return{c,sp,r:c.budget?sp/c.budget:(sp?2:0)}}).sort((a,b)=>b.sp-a.sp||b.c.budget-a.c.budget);
   const nec=M.l.reduce((s,x)=>s+(x.t==='S'&&x.nec==='N'?x.amt:0),0),dis=M.exp-nec;
-  return `${impCard()}${apWaitCard()}${listCard()}<div class="grid">
+  return `${apWaitCard()}${listCard()}<div class="grid">
   <section class="hero">
     <div><div class="lbl">${left>=0?'Puoi ancora spendere':'Hai superato il budget di'}</div>
     <div class="big num" data-v="${Math.abs(left)}">${f(Math.abs(left))}</div></div>
@@ -900,7 +960,7 @@ function vMese(){
     </div>
     ${goal>0?`<div><div class="meter"><i style="width:${Math.max(0,Math.min(M.sav/goal,1))*100}%"></i></div>
     <p style="margin:8px 0 0;font-size:15px">Obiettivo di risparmio ${f0(goal)}: raggiunto ${pc(Math.max(0,M.sav/goal))}</p></div>`:`<p style="margin:0;font-size:15px">Nessun obiettivo di risparmio. <a href="#impostazioni" style="color:inherit;font-weight:600">Impostalo</a></p>`}
-  </section>
+  </section>${ups(impCard())}
   <section class="card"><div class="chd"><h2>Saldo</h2><div class="seg sm">${[['mese','Mese'],['anno','Anno'],['sempre','Sempre']].map(([k,n])=>`<button type="button" data-chm="${k}" class="${chm===k?'on':''}" aria-pressed="${chm===k}">${n}</button>`).join('')}</div></div><p class="sub">${csub}</p>
     ${chart?`<div class="fig"><svg id="bal" role="img" aria-label="${chm==='mese'?'Andamento del saldo nel mese. Tocca per vedere il saldo di un giorno':'Saldo a fine mese. Tocca per vedere il saldo di un mese'}"></svg><div class="tip" id="tip" hidden></div></div>`:`<div class="empty" style="margin-top:16px">${cempty}</div>`}
     ${chm==='mese'&&fcText?`<p class="fc">${fcText}</p>`:''}
@@ -995,8 +1055,8 @@ function vSet(){
     <div class="acts" style="justify-content:flex-start"><button type="button" class="btn p" id="ipay2">Importa pagamenti</button></div>
     <details class="acc"><summary>Come preparare l'automazione</summary><ol class="howto">
       <li>Apri l'app <b>Comandi</b> → <b>Automazione</b> → <b>+</b> → <b>Wallet</b>.</li>
-      <li>Scegli le tue carte del Wallet, lascia tutti gli esercenti e seleziona <b>Esegui immediatamente</b>. Tocca <b>Avanti</b>; nella pagina dei suggerimenti tocca <b>Crea nuovo comando rapido</b>.</li>
-      <li>Aggiungi l'azione <b>Testo</b> e scrivi, separando con il punto e virgola:<br><code>Data attuale;Importo;Esercente;Carta o biglietto</code><br>(Data attuale, Importo, Esercente e Carta o biglietto sono variabili: toccale dal menu, non scriverle a mano). Per Importo, Esercente e Carta o biglietto: tocca <b>Input comando rapido</b> e scegli la voce.</li>
+      <li>Scegli le carte del Wallet da seguire, poi gli esercenti (lasciali tutti) e seleziona <b>Esegui immediatamente</b>. Tocca <b>Avanti</b>; nella pagina dei suggerimenti tocca <b>Crea nuovo comando rapido</b>.</li>
+      <li>Aggiungi l'azione <b>Testo</b> e scrivi, separando con il punto e virgola:<br><code>Data attuale;Importo;Esercente;Carta o biglietto</code><br>(Data attuale, Importo, Esercente e Carta o biglietto sono variabili: toccale dal menu, non scriverle a mano). Per Importo, Esercente e Carta o biglietto:<br>• se vedi <b>Input comando rapido</b>, toccalo e scegli la voce;<br>• se invece vedi <b>Transazione</b> (iPhone più recenti), tocca <b>Transazione</b> e scegli le stesse voci.</li>
       <li>Aggiungi l'azione <b>Aggiungi al file di testo</b>: testo = quello sopra, file = <code>pagamenti.txt</code>. Il file finisce nella cartella <b>Comandi</b> di iCloud Drive.</li>
       <li>Paga qualcosa, poi qui tocca <b>Importa pagamenti</b> e scegli <b>pagamenti.txt</b>. La prima volta va cercato: lo trovi nella schermata <b>Recenti</b>, oppure scrivendo “pagamenti” nella ricerca. Dalle volte successive lo ritrovi subito.</li>
     </ol><p class="sub">L'automazione parte solo quando paghi con l'iPhone avvicinandolo al POS: non con l'Apple Watch, la carta fisica o gli acquisti online. Per controllare che funzioni, nell'automazione attiva <b>Notifica in caso di esecuzione</b>.</p>
@@ -1289,10 +1349,10 @@ const GUIDE=[
 ['prof','Profili',`<ul><li>Il tasto rotondo in basso a destra apre i profili: ognuno ha nome, foto e dati propri.</li>
 <li>Da <b>Nuovo profilo</b> crei un altro profilo Personale, un profilo <b>Casa</b> da condividere con un'altra persona, o un profilo <b>Pro</b> (solo per chi ha la partita IVA).</li></ul>`],
 ['casa','Casa · budget condiviso con un\'altra persona',`<ul><li><b>Crea la Casa</b>: Profili → Nuovo profilo → Casa → Crea una Casa. Scegli il tuo nome, il tuo colore e il profilo personale collegato.</li>
-<li><b>Invita</b>: tocca “Mostra il QR”. L'altra persona lo inquadra con la Fotocamera, tocca “Copia codice”, poi apre Gruzzolo → Profili → Nuovo profilo → Casa → <b>Unisciti</b> e incolla il codice. Si fa una volta sola.</li>
+<li><b>Invita</b>: in Home, sotto il budget, apri la riga <b>Invita l'altra persona</b> e tocca “Mostra il QR”. L'altra persona lo inquadra con la Fotocamera, tocca “Copia codice”, poi apre Gruzzolo → Profili → Nuovo profilo → Casa → <b>Unisciti</b> e incolla il codice. Si fa una volta sola.</li>
 <li><b>Scambiatevi le modifiche</b>: “Invia modifiche” crea un file cifrato da mandare con AirDrop, Messaggi o WhatsApp; chi lo riceve lo salva e lo apre con “Ricevi modifiche”. In Home vedi quante modifiche hai da inviare.</li>
 <li>Una spesa l'ha pagata <b>per intero chi la inserisce</b>. Solo con la spunta <b>Da restituire</b> si divide con le quote: quelle predefinite sono in Impostazioni → Persone e quote, e in ogni spesa puoi cambiarle.</li>
-<li><b>Tra voi due</b> mostra chi deve quanto. Quando vi restituite i soldi tocca <b>Salda</b>: nel tuo profilo personale compare l'entrata “Rimborso” o la spesa “Quota restituita”.</li>
+<li><b>Tra voi due</b> compare quando l'altra persona si è unita e mostra chi deve quanto. Quando vi restituite i soldi tocca <b>Salda</b>: nel tuo profilo personale compare l'entrata “Rimborso” o la spesa “Quota restituita”.</li>
 <li>Dal Personale, aggiungendo una spesa, attiva <b>Spesa di casa</b>: resta intera nel tuo budget e compare anche in Casa.</li>
 <li><b>Ricorrenti a turno</b>: la spesa la paga una volta uno e una volta l'altro.</li>
 <li><b>Obiettivi comuni</b>: ogni versamento resta separato, con chi l'ha fatto; quelli di tutti e due si sommano.</li>
@@ -1300,13 +1360,16 @@ const GUIDE=[
 <li>Il tuo colore lo vede anche l'altra persona; il suo lo puoi cambiare solo sul tuo telefono.</li>
 <li><b>Cronologia</b> mostra chi ha cambiato cosa, <b>Riepilogo del mese</b> i totali e chi ha pagato.</li></ul>`],
 ['pro','Pro · solo per chi ha la partita IVA',`<p class="sub" style="margin:0 0 8px">Se non hai la partita IVA puoi saltare questa sezione.</p><ul><li><b>Crea il profilo</b>: Profili → Nuovo profilo → Pro, collegato al tuo profilo personale.</li>
-<li>In <b>Impostazioni → Regime fiscale</b> controlla regime, coefficiente, aliquota e tipo di contributi INPS. I valori predefiniti sono indicativi: verificali con il commercialista.</li>
+<li>In <b>Impostazioni → Regime fiscale</b> controlla regime, coefficiente, aliquota e contributi: Gestione separata (26,07% o 24% se hai già un'altra cassa), Artigiani, Commercianti o <b>Inarcassa</b>. I valori sono del 2026 e indicativi: verificali con il commercialista. Se i tuoi sono di un anno prima, in alto compare <b>Aggiorna</b>.</li>
+<li><b>Inarcassa</b>: soggettivo 14,5% del reddito, integrativo 4% del fatturato (lo paga il cliente e va tutto nel salvadanaio), maternità, con i loro minimi. <b>Under 35</b> dimezza la percentuale e riduce i minimi a un terzo. I minimi si pagano in 2 rate (30 giugno e 30 settembre) o in 6; il conguaglio entro il 31 dicembre dell'anno dopo.</li>
+<li><b>Conto dell'anno</b>: in Home, sotto il salvadanaio, apri la riga per vedere imposta e contributi dell'anno, cosa hai già versato e quanto manca. Se il salvadanaio non basta, “Metti da parte” sposta la differenza dal profilo personale.</li>
 <li>Il <b>+</b> aggiunge una <b>Fattura</b> (l'app calcola quanto va in tasse, in contributi e quanto resta a te), una <b>Spesa di lavoro</b> (entra nel profilo personale, categoria Lavoro) o un <b>Versamento F24</b> (esce dal salvadanaio delle tasse).</li>
 <li>Quando ti pagano, apri la fattura e tocca <b>Segna incassata</b>: l'importo entra nel profilo personale e la parte per le tasse diventa un giroconto verso il conto tasse, nel <b>salvadanaio</b>.</li>
-<li><b>Scadenze</b>: saldo e acconti di imposta e contributi, con le cifre stimate; quando paghi tocca “Segna pagata”.</li>
-<li><b>Clienti</b>: apri <b>Fatture</b> e scegli il filtro <b>Clienti</b>, accanto a Da incassare, Incassate e Spese. Con <b>+ Cliente</b> ne aggiungi uno. Ogni cliente ha il suo modo di pagamento: mensile su giornate, mensile fisso, a giornata, a ore o a lavoro. Scegli se la cifra è “tutto compreso” o “+ rivalsa e bollo” e attiva rivalsa INPS 4% e marca da bollo.</li>
+<li><b>Scadenze</b>: saldo e acconti di imposta e contributi, con le cifre stimate; quando paghi tocca “Segna pagata”. Se una data cade di sabato o domenica passa da sola al lunedì. Tocca una scadenza per cambiare importo o data (per una proroga); “Data di legge” la rimette com'era.</li>
+<li>In una fattura incassata, <b>Come è calcolato</b> mostra il conto passo per passo.</li>
+<li><b>Clienti</b>: apri <b>Fatture</b> e scegli il filtro <b>Clienti</b>, accanto a Da incassare, Incassate e Spese. Con <b>+ Cliente</b> ne aggiungi uno. Ogni cliente ha il suo modo di pagamento: mensile su giornate, mensile fisso, a giornata, a ore o a lavoro. Scegli se la cifra è “tutto compreso” o “+ rivalsa e bollo” e attiva rivalsa INPS 4% (con Inarcassa: integrativo 4%) e marca da bollo, che si mette solo sopra 77,47 €.</li>
 <li><b>Giornate</b>: in Fatture → Clienti tocca il cliente o il suo tasto <b>Giornate</b>: dal basso si apre il mese con il calendario. Il calendario c'è solo per i clienti “Mensile su giornate” e “A giornata”; se un cliente è “A lavoro”, nel mese trovi il tasto per passare a Mensile su giornate. Tocca un giorno per segnarlo lavorato, mezza giornata o non lavorato. I festivi nazionali, Pasquetta compresa, sono già segnati e pagati; il flag Festivo serve per gli altri, come il patrono. Con “weekend pagati in più” un sabato o una domenica lavorati si aggiungono.</li>
-<li><b>Prepara fattura</b> crea la fattura del mese con totale, compenso, rivalsa e bollo. Le tasse si calcolano senza il bollo: verifica con il commercialista.</li>
+<li><b>Prepara fattura</b> crea la fattura del mese con totale, compenso, rivalsa e bollo. Il bollo riaddebitato conta come compenso; l'integrativo Inarcassa di norma no: verifica con il commercialista.</li>
 <li><b>Clienti ricorrenti</b>: imposti ogni quanto fatturi a un cliente e l'app ti ricorda le fatture da emettere (“Emetti” o “Salta”).</li></ul>`],
 ['apple','Pagamenti Apple Pay',`<ul><li>Con un'automazione dell'app Comandi ogni pagamento Apple Pay viene scritto in un file sul telefono.</li>
 <li>Lo importi da <b>Impostazioni → Pagamenti Apple Pay</b>, dove trovi anche i passaggi per preparare l'automazione.</li>
@@ -1440,7 +1503,9 @@ async function readPayFile(file){const txt=await file.text(),seen=new Set(S.imp|
   return out}
 /* riquadro in Home, sempre visibile nel mese corrente: Importa e Backup insieme */
 let impOpen=false;
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('impz'))impOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('impz')&&!e.target.classList.contains('cinv'))impOpen=e.target.open},true);
+function chevD(){return '<svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
+function ups(h){return h?`<div class="ups">${h}</div>`:''}
 function impCard(){if(cy!==TY||cm!==TM)return'';const n=S.impAt?Math.round((new Date(TODAY+'T12:00')-new Date(S.impAt+'T12:00'))/864e5):null,bk=bakDays(),ago=x=>x==null?'mai':x===0?'oggi':x===1?'ieri':x+' giorni fa';
   const chev='<svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   return `<details class="card impz" ${impOpen?'open':''}><summary><span class="iz"><b>Apple Pay</b> ${ago(n)}</span><span class="izd"></span><span class="iz"><b>Backup</b> ${ago(bk)}</span><span class="izc">${chev}</span></summary>

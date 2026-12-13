@@ -877,3 +877,35 @@ html.pro .hero,html.pro .kpi.m{background-size:var(--psz),100% 100%,100% 100%,10
 html.pro .card:not(.hero),html.pro .kpi:not(.m),html.pro .gcard,html.pro .pcard,html.pro .plinks{background-size:100% 100%,var(--psz),100% 100%,100% 100%,100% 100%!important;background-repeat:no-repeat,var(--prp),no-repeat,no-repeat,no-repeat!important;background-position:center,0 0,center,center,center!important}
 
 html.casa #view>.cconf,html.casa #view>.cinv{margin-bottom:20px}
+
+.seg.g2{display:grid!important;grid-template-columns:1fr 1fr;gap:4px}.seg.g2 button{white-space:nowrap}
+.upd{display:flex;gap:12px;align-items:center;padding:12px 14px;margin:0 0 10px;border-radius:14px;background:color-mix(in srgb,var(--bar) 14%,transparent);border:1px solid color-mix(in srgb,var(--bar) 35%,transparent)}.upd span{flex:1;min-width:0}.upd b{display:block;font-size:15px}.upd small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+
+html.casa .cinv .acts{flex-wrap:nowrap!important;gap:8px;margin-top:12px!important}html.casa .cinv .acts .btn{flex:1 1 0;min-width:0;justify-content:center;padding:10px 8px;white-space:nowrap}
+
+html.casa .cinv .cinb{padding:0 14px 14px}html.casa .cinv .cinb .sub{margin:0 0 10px}html.casa .cinv .acts{margin-top:0!important}
+.soglia{padding-top:14px!important;padding-bottom:14px!important}.soglia .sgl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px;margin-bottom:8px}.soglia .sgl span{color:var(--mute);font-size:14px}
+
+html.casa .cinv[open] summary .iz{opacity:1}html.casa .cinv[open] summary{padding-bottom:8px;margin-bottom:0}
+
+.grid>.ups{display:flex;flex-direction:column;gap:20px;min-width:0}.grid>.ups>.card{margin:0!important}
+
+.csync .csh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.csync .lnk{text-decoration:none;font-size:14px;font-weight:600;color:var(--mute);background:none;border:0;padding:4px 0}
+.csync .csb{flex-wrap:nowrap!important;gap:12px;margin-top:12px!important;justify-content:stretch}.csync .csb .btn{flex:1 1 0;min-width:0;justify-content:center;padding:10px 8px;white-space:nowrap}
+.sgd summary{list-style:none;cursor:pointer;position:relative;padding-right:24px}.sgd summary::-webkit-details-marker{display:none}.sgd .sgc{position:absolute;right:0;top:4px;color:var(--mute);transition:transform .2s}.sgd[open] .sgc{transform:rotate(180deg)}
+
+/* 3.4.0: Conto dell'anno e Come è calcolato */
+.ric summary{list-style:none;cursor:pointer;position:relative;padding-right:24px}.ric summary::-webkit-details-marker{display:none}
+.ric .rh{display:flex;justify-content:space-between;align-items:center;gap:10px}.ric .rh b{font-size:17px}
+.ric .sgc{position:absolute;right:0;top:3px;color:var(--mute);transition:transform .2s}.ric[open] .sgc{transform:rotate(180deg)}
+.ric .tag{white-space:nowrap;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,#e5534b 18%,transparent);color:#d9443c}
+.ric .tag.ok{background:rgba(61,220,132,.18);color:#1f9d57}html.dk .ric .tag.ok{color:#3ddc84}
+.ric .rs{font-size:14px;color:var(--mute);margin-top:6px}.ric .rs b{color:var(--ink);font-family:"Space Grotesk",sans-serif}
+.ric h4{margin:14px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.ric .rl,.cc .rl{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:15px;border-bottom:1px solid var(--line)}
+.ric .rl span,.cc .rl span{flex:1;min-width:0}.ric .rl span small,.cc .rl span small{display:block;color:var(--mute);font-size:12.5px}
+.ric .rl b,.cc .rl b{font-family:"Space Grotesk",sans-serif;white-space:nowrap}.ric .rl.t,.cc .rl.t{font-weight:700;border-bottom:0}
+.ric .acts{margin-top:12px}.ric small.n{display:block;color:var(--mute);font-size:12.5px;margin-top:8px}
+.cc{margin:10px 0 4px;border:1px solid var(--line);border-radius:14px;padding:0 14px 6px;text-align:left}.cc summary{font-weight:600;font-size:15px;padding:10px 0;cursor:pointer}
+.cc p{font-size:12.5px;color:var(--mute);margin:8px 0 4px}
+.drow .dtx small i{font-style:normal;color:#c2410c}html.dk .drow .dtx small i{color:#ffab70}
